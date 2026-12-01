@@ -16,6 +16,8 @@ use std::io::{ErrorKind, Read, Write};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
+// prost's code: Response.status (with tgd's status) is larger than the other answers
+#[allow(clippy::large_enum_variant)]
 pub mod pb {
     include!(concat!(env!("OUT_DIR"), "/tinkerglass.control.v1.rs"));
 }
@@ -126,7 +128,7 @@ impl ControlLink {
         };
         link.send(pb::client_message::Body::Hello(pb::Hello {
             role: pb::Role::PcApp as i32,
-            protocol: pb::Protocol::V1 as u32,
+            protocol: PROTOCOL as u32,
             client: client.into(),
         }))
         .map_err(|e| no_session(&e))?;
@@ -135,6 +137,7 @@ impl ControlLink {
             // skip a reply that was still queued for an earlier client
             match link.next(deadline)? {
                 Some(pb::server_message::Body::Welcome(w)) => {
+                    check_protocol(&w)?;
                     link.welcome = w;
                     return Ok(link);
                 }
@@ -276,6 +279,24 @@ impl ControlLink {
     }
 }
 
+/// The control protocol this program speaks (contract/tinkerglass-control.proto `Protocol`).
+pub const PROTOCOL: pb::Protocol = pb::Protocol::V2;
+
+/// Goggles that answer with an older protocol are not used: they need a tinkerglass update first
+/// (the tinkerglass web app installs it over ADB, which every version keeps on).
+fn check_protocol(w: &pb::Welcome) -> Result<(), String> {
+    if w.protocol >= PROTOCOL as u32 {
+        return Ok(());
+    }
+    Err(format!(
+        "the goggles run tinkerglass {} (control protocol {}); eyepiece-pc needs protocol {}: \
+         update tinkerglass on the goggles first (with the tinkerglass web app)",
+        if w.version.is_empty() { "?" } else { &w.version },
+        w.protocol,
+        PROTOCOL as u32
+    ))
+}
+
 fn no_session(why: &str) -> String {
     format!(
         "the goggles do not answer on their control interface ({why}): the tinkerglass mods are not \
@@ -377,6 +398,14 @@ mod tests {
             fields: vec![pb::Field { key: "volume".into(), r#type: "int".into(), min: 10, max: 200, step: 10, live: true, ..Default::default() }],
         };
         assert_eq!(pb::ModSchema::decode(&s.encode_to_vec()[..]).unwrap(), s);
+    }
+
+    #[test]
+    fn older_goggles_need_an_update_first() {
+        let w = |protocol| pb::Welcome { protocol, version: "0.1.1".into(), ..Default::default() };
+        let e = check_protocol(&w(1)).unwrap_err();
+        assert!(e.contains("0.1.1") && e.contains("update tinkerglass on the goggles first"), "{e}");
+        assert!(check_protocol(&w(PROTOCOL as u32)).is_ok());
     }
 
     #[test]
