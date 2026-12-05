@@ -98,6 +98,12 @@ export namespace eyepiece {
                 /** Envelope setGogglesSetting */
                 setGogglesSetting?: (eyepiece.rpc.v1.ISetGogglesSetting|null);
 
+                /** Envelope listCaptureTargets */
+                listCaptureTargets?: (eyepiece.rpc.v1.IListCaptureTargets|null);
+
+                /** Envelope getCaptureThumbnail */
+                getCaptureThumbnail?: (eyepiece.rpc.v1.IGetCaptureThumbnail|null);
+
                 /** Envelope state */
                 state?: (eyepiece.rpc.v1.IState|null);
 
@@ -124,6 +130,12 @@ export namespace eyepiece {
 
                 /** Envelope goggles */
                 goggles?: (eyepiece.rpc.v1.IGoggles|null);
+
+                /** Envelope captureTargets */
+                captureTargets?: (eyepiece.rpc.v1.ICaptureTargets|null);
+
+                /** Envelope captureThumbnail */
+                captureThumbnail?: (eyepiece.rpc.v1.ICaptureThumbnail|null);
 
                 /** Envelope video */
                 video?: (eyepiece.rpc.v1.IVideo|null);
@@ -216,6 +228,12 @@ export namespace eyepiece {
                 /** Envelope setGogglesSetting. */
                 public setGogglesSetting?: (eyepiece.rpc.v1.ISetGogglesSetting|null);
 
+                /** Envelope listCaptureTargets. */
+                public listCaptureTargets?: (eyepiece.rpc.v1.IListCaptureTargets|null);
+
+                /** Envelope getCaptureThumbnail. */
+                public getCaptureThumbnail?: (eyepiece.rpc.v1.IGetCaptureThumbnail|null);
+
                 /** Envelope state. */
                 public state?: (eyepiece.rpc.v1.IState|null);
 
@@ -242,6 +260,12 @@ export namespace eyepiece {
 
                 /** Envelope goggles. */
                 public goggles?: (eyepiece.rpc.v1.IGoggles|null);
+
+                /** Envelope captureTargets. */
+                public captureTargets?: (eyepiece.rpc.v1.ICaptureTargets|null);
+
+                /** Envelope captureThumbnail. */
+                public captureThumbnail?: (eyepiece.rpc.v1.ICaptureThumbnail|null);
 
                 /** Envelope video. */
                 public video?: (eyepiece.rpc.v1.IVideo|null);
@@ -283,7 +307,7 @@ export namespace eyepiece {
                 public configureAck?: (eyepiece.rpc.v1.IAcknowledgement|null);
 
                 /** Envelope message. */
-                public message?: ("getState"|"setProperties"|"start"|"stop"|"restart"|"recenter"|"forceIdr"|"setPreview"|"setCommandLine"|"listKmsOutputs"|"setGogglesSetting"|"state"|"error"|"log"|"pose"|"metrics"|"preview"|"acknowledged"|"kmsOutputs"|"goggles"|"video"|"ping"|"control"|"guiAlpha"|"pong"|"frame"|"info"|"keyRequest"|"guiAlphaAck"|"paneAlpha"|"paneAlphaAck"|"configure"|"configureAck");
+                public message?: ("getState"|"setProperties"|"start"|"stop"|"restart"|"recenter"|"forceIdr"|"setPreview"|"setCommandLine"|"listKmsOutputs"|"setGogglesSetting"|"listCaptureTargets"|"getCaptureThumbnail"|"state"|"error"|"log"|"pose"|"metrics"|"preview"|"acknowledged"|"kmsOutputs"|"goggles"|"captureTargets"|"captureThumbnail"|"video"|"ping"|"control"|"guiAlpha"|"pong"|"frame"|"info"|"keyRequest"|"guiAlphaAck"|"paneAlpha"|"paneAlphaAck"|"configure"|"configureAck");
 
                 /**
                  * Creates a new Envelope instance using the specified properties.
@@ -1633,6 +1657,200 @@ export namespace eyepiece {
                 public static getTypeUrl(typeUrlPrefix?: string): string;
             }
 
+            /** Properties of a ListCaptureTargets. */
+            interface IListCaptureTargets {
+            }
+
+            /** Represents a ListCaptureTargets. */
+            class ListCaptureTargets implements IListCaptureTargets {
+
+                /**
+                 * Constructs a new ListCaptureTargets.
+                 * @param [properties] Properties to set
+                 */
+                constructor(properties?: eyepiece.rpc.v1.IListCaptureTargets);
+
+                /**
+                 * Creates a new ListCaptureTargets instance using the specified properties.
+                 * @param [properties] Properties to set
+                 * @returns ListCaptureTargets instance
+                 */
+                public static create(properties?: eyepiece.rpc.v1.IListCaptureTargets): eyepiece.rpc.v1.ListCaptureTargets;
+
+                /**
+                 * Encodes the specified ListCaptureTargets message. Does not implicitly {@link eyepiece.rpc.v1.ListCaptureTargets.verify|verify} messages.
+                 * @param message ListCaptureTargets message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encode(message: eyepiece.rpc.v1.IListCaptureTargets, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Encodes the specified ListCaptureTargets message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.ListCaptureTargets.verify|verify} messages.
+                 * @param message ListCaptureTargets message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encodeDelimited(message: eyepiece.rpc.v1.IListCaptureTargets, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Decodes a ListCaptureTargets message from the specified reader or buffer.
+                 * @param reader Reader or buffer to decode from
+                 * @param [length] Message length if known beforehand
+                 * @returns ListCaptureTargets
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): eyepiece.rpc.v1.ListCaptureTargets;
+
+                /**
+                 * Decodes a ListCaptureTargets message from the specified reader or buffer, length delimited.
+                 * @param reader Reader or buffer to decode from
+                 * @returns ListCaptureTargets
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): eyepiece.rpc.v1.ListCaptureTargets;
+
+                /**
+                 * Verifies a ListCaptureTargets message.
+                 * @param message Plain object to verify
+                 * @returns `null` if valid, otherwise the reason why it is not
+                 */
+                public static verify(message: { [k: string]: any }): (string|null);
+
+                /**
+                 * Creates a ListCaptureTargets message from a plain object. Also converts values to their respective internal types.
+                 * @param object Plain object
+                 * @returns ListCaptureTargets
+                 */
+                public static fromObject(object: { [k: string]: any }): eyepiece.rpc.v1.ListCaptureTargets;
+
+                /**
+                 * Creates a plain object from a ListCaptureTargets message. Also converts values to other types if specified.
+                 * @param message ListCaptureTargets
+                 * @param [options] Conversion options
+                 * @returns Plain object
+                 */
+                public static toObject(message: eyepiece.rpc.v1.ListCaptureTargets, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+                /**
+                 * Converts this ListCaptureTargets to JSON.
+                 * @returns JSON object
+                 */
+                public toJSON(): { [k: string]: any };
+
+                /**
+                 * Gets the default type url for ListCaptureTargets
+                 * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns The default type url
+                 */
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            /** Properties of a GetCaptureThumbnail. */
+            interface IGetCaptureThumbnail {
+
+                /** GetCaptureThumbnail window */
+                window?: (boolean|null);
+
+                /** GetCaptureThumbnail id */
+                id?: (number|null);
+            }
+
+            /** Represents a GetCaptureThumbnail. */
+            class GetCaptureThumbnail implements IGetCaptureThumbnail {
+
+                /**
+                 * Constructs a new GetCaptureThumbnail.
+                 * @param [properties] Properties to set
+                 */
+                constructor(properties?: eyepiece.rpc.v1.IGetCaptureThumbnail);
+
+                /** GetCaptureThumbnail window. */
+                public window: boolean;
+
+                /** GetCaptureThumbnail id. */
+                public id: number;
+
+                /**
+                 * Creates a new GetCaptureThumbnail instance using the specified properties.
+                 * @param [properties] Properties to set
+                 * @returns GetCaptureThumbnail instance
+                 */
+                public static create(properties?: eyepiece.rpc.v1.IGetCaptureThumbnail): eyepiece.rpc.v1.GetCaptureThumbnail;
+
+                /**
+                 * Encodes the specified GetCaptureThumbnail message. Does not implicitly {@link eyepiece.rpc.v1.GetCaptureThumbnail.verify|verify} messages.
+                 * @param message GetCaptureThumbnail message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encode(message: eyepiece.rpc.v1.IGetCaptureThumbnail, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Encodes the specified GetCaptureThumbnail message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.GetCaptureThumbnail.verify|verify} messages.
+                 * @param message GetCaptureThumbnail message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encodeDelimited(message: eyepiece.rpc.v1.IGetCaptureThumbnail, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Decodes a GetCaptureThumbnail message from the specified reader or buffer.
+                 * @param reader Reader or buffer to decode from
+                 * @param [length] Message length if known beforehand
+                 * @returns GetCaptureThumbnail
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): eyepiece.rpc.v1.GetCaptureThumbnail;
+
+                /**
+                 * Decodes a GetCaptureThumbnail message from the specified reader or buffer, length delimited.
+                 * @param reader Reader or buffer to decode from
+                 * @returns GetCaptureThumbnail
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): eyepiece.rpc.v1.GetCaptureThumbnail;
+
+                /**
+                 * Verifies a GetCaptureThumbnail message.
+                 * @param message Plain object to verify
+                 * @returns `null` if valid, otherwise the reason why it is not
+                 */
+                public static verify(message: { [k: string]: any }): (string|null);
+
+                /**
+                 * Creates a GetCaptureThumbnail message from a plain object. Also converts values to their respective internal types.
+                 * @param object Plain object
+                 * @returns GetCaptureThumbnail
+                 */
+                public static fromObject(object: { [k: string]: any }): eyepiece.rpc.v1.GetCaptureThumbnail;
+
+                /**
+                 * Creates a plain object from a GetCaptureThumbnail message. Also converts values to other types if specified.
+                 * @param message GetCaptureThumbnail
+                 * @param [options] Conversion options
+                 * @returns Plain object
+                 */
+                public static toObject(message: eyepiece.rpc.v1.GetCaptureThumbnail, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+                /**
+                 * Converts this GetCaptureThumbnail to JSON.
+                 * @returns JSON object
+                 */
+                public toJSON(): { [k: string]: any };
+
+                /**
+                 * Gets the default type url for GetCaptureThumbnail
+                 * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns The default type url
+                 */
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
             /** Properties of a State. */
             interface IState {
 
@@ -2570,6 +2788,357 @@ export namespace eyepiece {
 
                 /**
                  * Gets the default type url for KmsOutputs
+                 * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns The default type url
+                 */
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            /** Properties of a CaptureTarget. */
+            interface ICaptureTarget {
+
+                /** CaptureTarget window */
+                window?: (boolean|null);
+
+                /** CaptureTarget id */
+                id?: (number|null);
+
+                /** CaptureTarget title */
+                title?: (string|null);
+
+                /** CaptureTarget application */
+                application?: (string|null);
+
+                /** CaptureTarget width */
+                width?: (number|null);
+
+                /** CaptureTarget height */
+                height?: (number|null);
+
+                /** CaptureTarget onScreen */
+                onScreen?: (boolean|null);
+            }
+
+            /** Represents a CaptureTarget. */
+            class CaptureTarget implements ICaptureTarget {
+
+                /**
+                 * Constructs a new CaptureTarget.
+                 * @param [properties] Properties to set
+                 */
+                constructor(properties?: eyepiece.rpc.v1.ICaptureTarget);
+
+                /** CaptureTarget window. */
+                public window: boolean;
+
+                /** CaptureTarget id. */
+                public id: number;
+
+                /** CaptureTarget title. */
+                public title: string;
+
+                /** CaptureTarget application. */
+                public application: string;
+
+                /** CaptureTarget width. */
+                public width: number;
+
+                /** CaptureTarget height. */
+                public height: number;
+
+                /** CaptureTarget onScreen. */
+                public onScreen: boolean;
+
+                /**
+                 * Creates a new CaptureTarget instance using the specified properties.
+                 * @param [properties] Properties to set
+                 * @returns CaptureTarget instance
+                 */
+                public static create(properties?: eyepiece.rpc.v1.ICaptureTarget): eyepiece.rpc.v1.CaptureTarget;
+
+                /**
+                 * Encodes the specified CaptureTarget message. Does not implicitly {@link eyepiece.rpc.v1.CaptureTarget.verify|verify} messages.
+                 * @param message CaptureTarget message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encode(message: eyepiece.rpc.v1.ICaptureTarget, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Encodes the specified CaptureTarget message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.CaptureTarget.verify|verify} messages.
+                 * @param message CaptureTarget message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encodeDelimited(message: eyepiece.rpc.v1.ICaptureTarget, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Decodes a CaptureTarget message from the specified reader or buffer.
+                 * @param reader Reader or buffer to decode from
+                 * @param [length] Message length if known beforehand
+                 * @returns CaptureTarget
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): eyepiece.rpc.v1.CaptureTarget;
+
+                /**
+                 * Decodes a CaptureTarget message from the specified reader or buffer, length delimited.
+                 * @param reader Reader or buffer to decode from
+                 * @returns CaptureTarget
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): eyepiece.rpc.v1.CaptureTarget;
+
+                /**
+                 * Verifies a CaptureTarget message.
+                 * @param message Plain object to verify
+                 * @returns `null` if valid, otherwise the reason why it is not
+                 */
+                public static verify(message: { [k: string]: any }): (string|null);
+
+                /**
+                 * Creates a CaptureTarget message from a plain object. Also converts values to their respective internal types.
+                 * @param object Plain object
+                 * @returns CaptureTarget
+                 */
+                public static fromObject(object: { [k: string]: any }): eyepiece.rpc.v1.CaptureTarget;
+
+                /**
+                 * Creates a plain object from a CaptureTarget message. Also converts values to other types if specified.
+                 * @param message CaptureTarget
+                 * @param [options] Conversion options
+                 * @returns Plain object
+                 */
+                public static toObject(message: eyepiece.rpc.v1.CaptureTarget, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+                /**
+                 * Converts this CaptureTarget to JSON.
+                 * @returns JSON object
+                 */
+                public toJSON(): { [k: string]: any };
+
+                /**
+                 * Gets the default type url for CaptureTarget
+                 * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns The default type url
+                 */
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            /** Properties of a CaptureTargets. */
+            interface ICaptureTargets {
+
+                /** CaptureTargets targets */
+                targets?: (eyepiece.rpc.v1.ICaptureTarget[]|null);
+            }
+
+            /** Represents a CaptureTargets. */
+            class CaptureTargets implements ICaptureTargets {
+
+                /**
+                 * Constructs a new CaptureTargets.
+                 * @param [properties] Properties to set
+                 */
+                constructor(properties?: eyepiece.rpc.v1.ICaptureTargets);
+
+                /** CaptureTargets targets. */
+                public targets: eyepiece.rpc.v1.ICaptureTarget[];
+
+                /**
+                 * Creates a new CaptureTargets instance using the specified properties.
+                 * @param [properties] Properties to set
+                 * @returns CaptureTargets instance
+                 */
+                public static create(properties?: eyepiece.rpc.v1.ICaptureTargets): eyepiece.rpc.v1.CaptureTargets;
+
+                /**
+                 * Encodes the specified CaptureTargets message. Does not implicitly {@link eyepiece.rpc.v1.CaptureTargets.verify|verify} messages.
+                 * @param message CaptureTargets message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encode(message: eyepiece.rpc.v1.ICaptureTargets, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Encodes the specified CaptureTargets message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.CaptureTargets.verify|verify} messages.
+                 * @param message CaptureTargets message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encodeDelimited(message: eyepiece.rpc.v1.ICaptureTargets, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Decodes a CaptureTargets message from the specified reader or buffer.
+                 * @param reader Reader or buffer to decode from
+                 * @param [length] Message length if known beforehand
+                 * @returns CaptureTargets
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): eyepiece.rpc.v1.CaptureTargets;
+
+                /**
+                 * Decodes a CaptureTargets message from the specified reader or buffer, length delimited.
+                 * @param reader Reader or buffer to decode from
+                 * @returns CaptureTargets
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): eyepiece.rpc.v1.CaptureTargets;
+
+                /**
+                 * Verifies a CaptureTargets message.
+                 * @param message Plain object to verify
+                 * @returns `null` if valid, otherwise the reason why it is not
+                 */
+                public static verify(message: { [k: string]: any }): (string|null);
+
+                /**
+                 * Creates a CaptureTargets message from a plain object. Also converts values to their respective internal types.
+                 * @param object Plain object
+                 * @returns CaptureTargets
+                 */
+                public static fromObject(object: { [k: string]: any }): eyepiece.rpc.v1.CaptureTargets;
+
+                /**
+                 * Creates a plain object from a CaptureTargets message. Also converts values to other types if specified.
+                 * @param message CaptureTargets
+                 * @param [options] Conversion options
+                 * @returns Plain object
+                 */
+                public static toObject(message: eyepiece.rpc.v1.CaptureTargets, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+                /**
+                 * Converts this CaptureTargets to JSON.
+                 * @returns JSON object
+                 */
+                public toJSON(): { [k: string]: any };
+
+                /**
+                 * Gets the default type url for CaptureTargets
+                 * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns The default type url
+                 */
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            /** Properties of a CaptureThumbnail. */
+            interface ICaptureThumbnail {
+
+                /** CaptureThumbnail window */
+                window?: (boolean|null);
+
+                /** CaptureThumbnail id */
+                id?: (number|null);
+
+                /** CaptureThumbnail width */
+                width?: (number|null);
+
+                /** CaptureThumbnail height */
+                height?: (number|null);
+
+                /** CaptureThumbnail rgba */
+                rgba?: (Uint8Array|null);
+            }
+
+            /** Represents a CaptureThumbnail. */
+            class CaptureThumbnail implements ICaptureThumbnail {
+
+                /**
+                 * Constructs a new CaptureThumbnail.
+                 * @param [properties] Properties to set
+                 */
+                constructor(properties?: eyepiece.rpc.v1.ICaptureThumbnail);
+
+                /** CaptureThumbnail window. */
+                public window: boolean;
+
+                /** CaptureThumbnail id. */
+                public id: number;
+
+                /** CaptureThumbnail width. */
+                public width: number;
+
+                /** CaptureThumbnail height. */
+                public height: number;
+
+                /** CaptureThumbnail rgba. */
+                public rgba: Uint8Array;
+
+                /**
+                 * Creates a new CaptureThumbnail instance using the specified properties.
+                 * @param [properties] Properties to set
+                 * @returns CaptureThumbnail instance
+                 */
+                public static create(properties?: eyepiece.rpc.v1.ICaptureThumbnail): eyepiece.rpc.v1.CaptureThumbnail;
+
+                /**
+                 * Encodes the specified CaptureThumbnail message. Does not implicitly {@link eyepiece.rpc.v1.CaptureThumbnail.verify|verify} messages.
+                 * @param message CaptureThumbnail message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encode(message: eyepiece.rpc.v1.ICaptureThumbnail, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Encodes the specified CaptureThumbnail message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.CaptureThumbnail.verify|verify} messages.
+                 * @param message CaptureThumbnail message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encodeDelimited(message: eyepiece.rpc.v1.ICaptureThumbnail, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Decodes a CaptureThumbnail message from the specified reader or buffer.
+                 * @param reader Reader or buffer to decode from
+                 * @param [length] Message length if known beforehand
+                 * @returns CaptureThumbnail
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): eyepiece.rpc.v1.CaptureThumbnail;
+
+                /**
+                 * Decodes a CaptureThumbnail message from the specified reader or buffer, length delimited.
+                 * @param reader Reader or buffer to decode from
+                 * @returns CaptureThumbnail
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): eyepiece.rpc.v1.CaptureThumbnail;
+
+                /**
+                 * Verifies a CaptureThumbnail message.
+                 * @param message Plain object to verify
+                 * @returns `null` if valid, otherwise the reason why it is not
+                 */
+                public static verify(message: { [k: string]: any }): (string|null);
+
+                /**
+                 * Creates a CaptureThumbnail message from a plain object. Also converts values to their respective internal types.
+                 * @param object Plain object
+                 * @returns CaptureThumbnail
+                 */
+                public static fromObject(object: { [k: string]: any }): eyepiece.rpc.v1.CaptureThumbnail;
+
+                /**
+                 * Creates a plain object from a CaptureThumbnail message. Also converts values to other types if specified.
+                 * @param message CaptureThumbnail
+                 * @param [options] Conversion options
+                 * @returns Plain object
+                 */
+                public static toObject(message: eyepiece.rpc.v1.CaptureThumbnail, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+                /**
+                 * Converts this CaptureThumbnail to JSON.
+                 * @returns JSON object
+                 */
+                public toJSON(): { [k: string]: any };
+
+                /**
+                 * Gets the default type url for CaptureThumbnail
                  * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
                  * @returns The default type url
                  */

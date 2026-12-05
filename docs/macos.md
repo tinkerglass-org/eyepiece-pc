@@ -21,14 +21,31 @@ Make sure Homebrew's `bin` directory (typically `/opt/homebrew/bin`) is on `PATH
 ## Running
 
 ```sh
-target/release/eyepiece-pc --list                                        # displays
+target/release/eyepiece-pc --list                                        # displays and windows
 target/release/eyepiece-pc --encoder videotoolbox --fps 60 --cursor
 target/release/eyepiece-pc --display-id 1 --encoder videotoolbox         # an ID from --list
+target/release/eyepiece-pc --window-id 28257                             # one window, an ID from --list
 ```
 
 Grant your terminal (or the packaged app) permission in **System Settings > Privacy & Security > Screen &
 System Audio Recording**, then restart it. macOS can blank protected content. The first available display is
 used unless `--display-id` is given.
+
+## Capturing one window
+
+`--window-id ID` (the `window_id` setting) captures a single window instead of a display, and wins over
+`--display-id`. In the web UI, **Screen or Window > Choose…** shows every display and window with a preview
+picture; choosing one sets the two settings.
+
+- The window is captured by itself: other windows covering it do not show, and it does not need to be in
+  front. A minimized window delivers no frames, and closing the window ends the stream with an error.
+- The picture is laid out for the window's size when the stream starts (its point size times the display's
+  pixel scale). After resizing the window, restart the stream to use the full picture again.
+- Window IDs belong to the running app: after the app restarts, choose the window again.
+- `--list` and the picker show normal application windows that have a title and are at least 64 points wide
+  and high; windows that are minimized or on another Space are marked "not on screen".
+- The preview pictures need macOS 14 (`SCScreenshotManager`); on macOS 13 the picker lists the windows
+  without pictures.
 
 ## Capture
 

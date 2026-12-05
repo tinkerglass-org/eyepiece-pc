@@ -36,7 +36,7 @@ pub enum SourceKind {
     #[cfg(windows)]
     Dxgi { adapter: u32, output: u32, cursor: eyepiece_capture::cursor::CursorMode },
     #[cfg(target_os = "macos")]
-    ScreenCaptureKit { display_id: Option<u32>, cursor: bool },
+    ScreenCaptureKit { target: eyepiece_capture::screencapturekit::Target, cursor: bool },
     Test { lavfi: Option<String> },
     File { path: String },
 }
@@ -245,13 +245,13 @@ fn make_source(cfg: &Config, _encoder_family: encoder::Family) -> Result<Box<dyn
             Box::new(eyepiece_av::CaptureSource::new(Box::new(d), ""))
         }
         #[cfg(target_os = "macos")]
-        SourceKind::ScreenCaptureKit { display_id, cursor } => {
+        SourceKind::ScreenCaptureKit { target, cursor } => {
             let capture = if cfg.pane.is_none_or(|p| p.pane.format == proto::PaneFormat::OpaqueBgra) && _encoder_family == encoder::Family::VideoToolbox && cfg.vf.is_none() && cfg.gpu_scale_cpu_input {
                 eyepiece_capture::screencapturekit::ScreenCapture::open_native(
-                    *display_id, cfg.enc.fps, *cursor, cfg.frame_size(), cfg.letterbox,
+                    *target, cfg.enc.fps, *cursor, cfg.frame_size(), cfg.letterbox,
                 )?
             } else {
-                eyepiece_capture::screencapturekit::ScreenCapture::open(*display_id, cfg.enc.fps, *cursor)?
+                eyepiece_capture::screencapturekit::ScreenCapture::open(*target, cfg.enc.fps, *cursor)?
             };
             Box::new(eyepiece_av::CaptureSource::new(Box::new(capture), ""))
         }
@@ -269,6 +269,15 @@ fn make_source(cfg: &Config, _encoder_family: encoder::Family) -> Result<Box<dyn
         }
         SourceKind::File { path } => Box::new(eyepiece_av::FileSource::new(path, cfg.enc.fps)?),
     })
+}
+
+/// Identifies the hardware frames context a frame belongs to (0: a CPU frame).
+fn frames_key(frame: &eyepiece_av::ffi::Frame) -> usize {
+    // SAFETY: frame.0 is a live AVFrame; its hw_frames_ctx is null or valid.
+    unsafe {
+        let context = (*frame.0).hw_frames_ctx;
+        if context.is_null() { 0 } else { (*context).data as usize }
+    }
 }
 
 struct Pending {
@@ -597,6 +606,8 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
 
     // ---- stage B (this thread): encode + send, connection management ----
     let mut enc: Option<Encoder> = None;
+    // the hardware frames context of the frames the encoder was opened with (0: none)
+    let mut enc_frames: usize = 0;
     let codec_wire = cfg.enc.codec.wire();
     let fps = cfg.enc.fps as f64;
     let mut t0: Option<u64> = None;
@@ -734,6 +745,7 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                     Ok(encoder) => {
                         log(format!("encoder: {}", encoder.description));
                         enc = Some(encoder);
+                        enc_frames = frames_key(&it.frame);
                         cfg.pane = Some(pane);
                         pending.clear();
                         pkts.clear();
@@ -748,6 +760,19 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                 }
             }
             let frame = it.frame;
+            let frames = frames_key(&frame);
+            if enc.is_some() && frames != enc_frames {
+                // the capture changed size or format (a compositor switched what it scans out), so
+                // the converter made a new surface pool: the encoder is bound to the old one. A new
+                // encoder and a keyframe continue the same stream; the bridge stays connected
+                log("capture changed: reopening the encoder".into());
+                enc = None;
+                pending.clear();
+                pkts.clear();
+                need_idr.store(true, Ordering::Relaxed);
+                preview_reset = true;
+            }
+            enc_frames = frames;
             if enc.is_none() {
                 // SAFETY: frame.0 is a live AVFrame; its hw_frames_ctx is null or valid.
                 let e = unsafe { Encoder::open(&cfg.enc, &enc_name, &frame, (*frame.0).hw_frames_ctx) }?;

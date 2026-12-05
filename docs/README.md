@@ -15,6 +15,7 @@ Start with the [project README](../README.md) for an overview.
 | [Transports and USB bulk](transports.md) | tinkerglass's video interface and `adb forward` |
 | [Web UI](web-ui.md) | The browser interface, live settings, preview |
 | [macOS](macos.md) | ScreenCaptureKit, VideoToolbox, the app bundle |
+| [Steam Deck](steam-deck.md) | the Decky Loader plugin: a switch in the Quick Access menu |
 
 ## How it works
 

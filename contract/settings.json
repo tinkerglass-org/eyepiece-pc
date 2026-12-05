@@ -20,6 +20,7 @@
     {"name":"restore_token","group":"Source","description":"PipeWire restore token file","type":"optional_string","default":null},
     {"name":"cursor","group":"Source","description":"Capture cursor","type":"boolean","default":true},
     {"name":"display_id","group":"Source","description":"macOS display ID","type":"optional_integer","default":null,"min":0,"max":4294967295},
+    {"name":"window_id","group":"Source","description":"macOS window ID","type":"optional_integer","default":null,"min":0,"max":4294967295},
     {"name":"dxgi","group":"Source","description":"DXGI adapter and output","type":"string","default":"0,0"},
     {"name":"dxgi_cursor","group":"Source","description":"Draw mouse pointer","type":"choice","default":"auto","choices":["auto","on","off"]},
     {"name":"kms_simulate","group":"Source","description":"KMS simulation","type":"boolean","default":false},

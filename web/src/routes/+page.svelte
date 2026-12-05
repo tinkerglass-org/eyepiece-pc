@@ -427,7 +427,9 @@
     {listingKmsOutputs}
     {pickingFile}
     {send}
+    request={(command) => connection.send(command)}
     {changeSetting}
+    chooseCaptureTarget={(selection) => setSettings(selection)}
     {discoverKmsOutputs}
     {browseVideoFile}
     requestReset={() => (confirmingReset = true)}

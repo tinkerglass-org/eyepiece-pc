@@ -83,6 +83,8 @@ message Envelope {
     SetCommandLine set_command_line = 18;
     ListKmsOutputs list_kms_outputs = 19;
     SetGogglesSetting set_goggles_setting = 20;
+    ListCaptureTargets list_capture_targets = 21;
+    GetCaptureThumbnail get_capture_thumbnail = 22;
     // PC -> RPC client: replies and unsolicited events.
     State state = 30;
     Error error = 31;
@@ -93,6 +95,8 @@ message Envelope {
     bool acknowledged = 36;
     KmsOutputs kms_outputs = 37;
     Goggles goggles = 38;
+    CaptureTargets capture_targets = 39;
+    CaptureThumbnail capture_thumbnail = 40;
     // PC -> bridge, followed by bridge -> PC telemetry and acknowledgements.
     Video video = 50;
     Ping ping = 51;
@@ -175,6 +179,16 @@ message SetCommandLine {
 
 // Ask the Linux backend for available KMS output names.
 message ListKmsOutputs {}
+
+// Ask the macOS backend for the displays and windows ScreenCaptureKit can capture.
+message ListCaptureTargets {}
+
+// Ask for a still picture of one capture target (macOS 14 or newer).
+message GetCaptureThumbnail {
+  // false: id is a display ID; true: id is a window ID.
+  bool window = 1;
+  uint32 id = 2;
+}
 
 // Current desired and running configuration. phase is idle, starting, running
 // or stopping. running_* reflects the active session, which can differ from
@@ -267,6 +281,36 @@ message Preview {
 // Reply to ListKmsOutputs; each item is a backend output identifier.
 message KmsOutputs {
   repeated string outputs = 1;
+}
+
+// A display (window false) or a window that can be captured. id is the value
+// of the display_id or window_id setting. width and height are in points.
+// title and application are empty for a display. Window IDs are only valid
+// while the window exists.
+message CaptureTarget {
+  bool window = 1;
+  uint32 id = 2;
+  string title = 3;
+  string application = 4;
+  uint32 width = 5;
+  uint32 height = 6;
+  // false for a window that is minimized or on another Space.
+  bool on_screen = 7;
+}
+
+// Reply to ListCaptureTargets: displays first, then windows.
+message CaptureTargets {
+  repeated CaptureTarget targets = 1;
+}
+
+// Reply to GetCaptureThumbnail. rgba holds width * height tightly packed
+// 8-bit RGBA pixels, top row first; neither side exceeds 480 pixels.
+message CaptureThumbnail {
+  bool window = 1;
+  uint32 id = 2;
+  uint32 width = 3;
+  uint32 height = 4;
+  bytes rgba = 5;
 }
 
 // PC -> bridge, after an acknowledged Configure. pts_us is the PC monotonic
