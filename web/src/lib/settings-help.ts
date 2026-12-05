@@ -18,6 +18,8 @@ export const settingsHelp: Record<string, string> = {
   restore_token: "File used to save the PipeWire portal token for future capture sessions.",
   cursor: "Include the cursor in PipeWire or ScreenCaptureKit capture.",
   display_id: "ScreenCaptureKit display ID; leave empty for the first available display.",
+  window_id:
+    "ScreenCaptureKit window ID: captures that window alone instead of a display. Choose it with the Screen or Window control; the ID changes when the app restarts.",
   dxgi: "Windows DXGI adapter and output indexes, separated by a comma.",
   dxgi_cursor:
     "Draws the mouse pointer into the stream: Desktop Duplication frames carry no hardware cursor. Automatic draws it only when the captured image does not already show it.",

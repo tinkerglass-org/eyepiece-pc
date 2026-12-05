@@ -1,0 +1,11 @@
+{
+  "name": "Eyepiece",
+  "author": "tinkerglass",
+  "flags": ["root"],
+  "api_version": 1,
+  "publish": {
+    "tags": ["display", "streaming"],
+    "description": "Stream the Steam Deck screen to DJI Goggles 3 over USB.",
+    "image": ""
+  }
+}

@@ -24,6 +24,9 @@ gets the path back) and the path field accepts a typed or pasted path. There is 
 stream sends a keyframe every two seconds (`--gop`), on every connect and whenever the goggles or the
 preview need one, and `i` + Enter in the terminal still forces one.
 
+With ScreenCaptureKit capture (macOS), **Screen or Window > Choose…** lists every display and window with a
+preview picture; see [capturing one window](macos.md#capturing-one-window).
+
 ## Discovery from tinkerglass
 
 `GET /api/hello` answers `{"app": "eyepiece-pc", "version": …, "url": …}` with a CORS header for

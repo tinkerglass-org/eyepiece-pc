@@ -59,6 +59,7 @@ fn main() -> Result<(), String> {
                 .ok()
                 .map(|value| value.parse::<u32>().map_err(|error| error.to_string()))
                 .transpose()?;
+            let display_id = eyepiece_capture::screencapturekit::Target::Display(display_id);
             let capture = if mode == "bgra" {
                 eyepiece_capture::screencapturekit::ScreenCapture::open(display_id, fps, false)?
             } else {

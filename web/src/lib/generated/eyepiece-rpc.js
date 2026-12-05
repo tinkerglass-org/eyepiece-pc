@@ -154,6 +154,8 @@ export const eyepiece = $root.eyepiece = (() => {
                  * @property {eyepiece.rpc.v1.ISetCommandLine|null} [setCommandLine] Envelope setCommandLine
                  * @property {eyepiece.rpc.v1.IListKmsOutputs|null} [listKmsOutputs] Envelope listKmsOutputs
                  * @property {eyepiece.rpc.v1.ISetGogglesSetting|null} [setGogglesSetting] Envelope setGogglesSetting
+                 * @property {eyepiece.rpc.v1.IListCaptureTargets|null} [listCaptureTargets] Envelope listCaptureTargets
+                 * @property {eyepiece.rpc.v1.IGetCaptureThumbnail|null} [getCaptureThumbnail] Envelope getCaptureThumbnail
                  * @property {eyepiece.rpc.v1.IState|null} [state] Envelope state
                  * @property {eyepiece.rpc.v1.IError|null} [error] Envelope error
                  * @property {eyepiece.rpc.v1.ILog|null} [log] Envelope log
@@ -163,6 +165,8 @@ export const eyepiece = $root.eyepiece = (() => {
                  * @property {boolean|null} [acknowledged] Envelope acknowledged
                  * @property {eyepiece.rpc.v1.IKmsOutputs|null} [kmsOutputs] Envelope kmsOutputs
                  * @property {eyepiece.rpc.v1.IGoggles|null} [goggles] Envelope goggles
+                 * @property {eyepiece.rpc.v1.ICaptureTargets|null} [captureTargets] Envelope captureTargets
+                 * @property {eyepiece.rpc.v1.ICaptureThumbnail|null} [captureThumbnail] Envelope captureThumbnail
                  * @property {eyepiece.rpc.v1.IVideo|null} [video] Envelope video
                  * @property {eyepiece.rpc.v1.IPing|null} [ping] Envelope ping
                  * @property {eyepiece.rpc.v1.IControl|null} [control] Envelope control
@@ -306,6 +310,22 @@ export const eyepiece = $root.eyepiece = (() => {
                 Envelope.prototype.setGogglesSetting = null;
 
                 /**
+                 * Envelope listCaptureTargets.
+                 * @member {eyepiece.rpc.v1.IListCaptureTargets|null|undefined} listCaptureTargets
+                 * @memberof eyepiece.rpc.v1.Envelope
+                 * @instance
+                 */
+                Envelope.prototype.listCaptureTargets = null;
+
+                /**
+                 * Envelope getCaptureThumbnail.
+                 * @member {eyepiece.rpc.v1.IGetCaptureThumbnail|null|undefined} getCaptureThumbnail
+                 * @memberof eyepiece.rpc.v1.Envelope
+                 * @instance
+                 */
+                Envelope.prototype.getCaptureThumbnail = null;
+
+                /**
                  * Envelope state.
                  * @member {eyepiece.rpc.v1.IState|null|undefined} state
                  * @memberof eyepiece.rpc.v1.Envelope
@@ -376,6 +396,22 @@ export const eyepiece = $root.eyepiece = (() => {
                  * @instance
                  */
                 Envelope.prototype.goggles = null;
+
+                /**
+                 * Envelope captureTargets.
+                 * @member {eyepiece.rpc.v1.ICaptureTargets|null|undefined} captureTargets
+                 * @memberof eyepiece.rpc.v1.Envelope
+                 * @instance
+                 */
+                Envelope.prototype.captureTargets = null;
+
+                /**
+                 * Envelope captureThumbnail.
+                 * @member {eyepiece.rpc.v1.ICaptureThumbnail|null|undefined} captureThumbnail
+                 * @memberof eyepiece.rpc.v1.Envelope
+                 * @instance
+                 */
+                Envelope.prototype.captureThumbnail = null;
 
                 /**
                  * Envelope video.
@@ -504,12 +540,12 @@ export const eyepiece = $root.eyepiece = (() => {
 
                 /**
                  * Envelope message.
-                 * @member {"getState"|"setProperties"|"start"|"stop"|"restart"|"recenter"|"forceIdr"|"setPreview"|"setCommandLine"|"listKmsOutputs"|"setGogglesSetting"|"state"|"error"|"log"|"pose"|"metrics"|"preview"|"acknowledged"|"kmsOutputs"|"goggles"|"video"|"ping"|"control"|"guiAlpha"|"pong"|"frame"|"info"|"keyRequest"|"guiAlphaAck"|"paneAlpha"|"paneAlphaAck"|"configure"|"configureAck"|undefined} message
+                 * @member {"getState"|"setProperties"|"start"|"stop"|"restart"|"recenter"|"forceIdr"|"setPreview"|"setCommandLine"|"listKmsOutputs"|"setGogglesSetting"|"listCaptureTargets"|"getCaptureThumbnail"|"state"|"error"|"log"|"pose"|"metrics"|"preview"|"acknowledged"|"kmsOutputs"|"goggles"|"captureTargets"|"captureThumbnail"|"video"|"ping"|"control"|"guiAlpha"|"pong"|"frame"|"info"|"keyRequest"|"guiAlphaAck"|"paneAlpha"|"paneAlphaAck"|"configure"|"configureAck"|undefined} message
                  * @memberof eyepiece.rpc.v1.Envelope
                  * @instance
                  */
                 Object.defineProperty(Envelope.prototype, "message", {
-                    get: $util.oneOfGetter($oneOfFields = ["getState", "setProperties", "start", "stop", "restart", "recenter", "forceIdr", "setPreview", "setCommandLine", "listKmsOutputs", "setGogglesSetting", "state", "error", "log", "pose", "metrics", "preview", "acknowledged", "kmsOutputs", "goggles", "video", "ping", "control", "guiAlpha", "pong", "frame", "info", "keyRequest", "guiAlphaAck", "paneAlpha", "paneAlphaAck", "configure", "configureAck"]),
+                    get: $util.oneOfGetter($oneOfFields = ["getState", "setProperties", "start", "stop", "restart", "recenter", "forceIdr", "setPreview", "setCommandLine", "listKmsOutputs", "setGogglesSetting", "listCaptureTargets", "getCaptureThumbnail", "state", "error", "log", "pose", "metrics", "preview", "acknowledged", "kmsOutputs", "goggles", "captureTargets", "captureThumbnail", "video", "ping", "control", "guiAlpha", "pong", "frame", "info", "keyRequest", "guiAlphaAck", "paneAlpha", "paneAlphaAck", "configure", "configureAck"]),
                     set: $util.oneOfSetter($oneOfFields)
                 });
 
@@ -569,6 +605,10 @@ export const eyepiece = $root.eyepiece = (() => {
                         $root.eyepiece.rpc.v1.ListKmsOutputs.encode(message.listKmsOutputs, writer.uint32(/* id 19, wireType 2 =*/154).fork(), q + 1).ldelim();
                     if (message.setGogglesSetting != null && Object.hasOwnProperty.call(message, "setGogglesSetting"))
                         $root.eyepiece.rpc.v1.SetGogglesSetting.encode(message.setGogglesSetting, writer.uint32(/* id 20, wireType 2 =*/162).fork(), q + 1).ldelim();
+                    if (message.listCaptureTargets != null && Object.hasOwnProperty.call(message, "listCaptureTargets"))
+                        $root.eyepiece.rpc.v1.ListCaptureTargets.encode(message.listCaptureTargets, writer.uint32(/* id 21, wireType 2 =*/170).fork(), q + 1).ldelim();
+                    if (message.getCaptureThumbnail != null && Object.hasOwnProperty.call(message, "getCaptureThumbnail"))
+                        $root.eyepiece.rpc.v1.GetCaptureThumbnail.encode(message.getCaptureThumbnail, writer.uint32(/* id 22, wireType 2 =*/178).fork(), q + 1).ldelim();
                     if (message.state != null && Object.hasOwnProperty.call(message, "state"))
                         $root.eyepiece.rpc.v1.State.encode(message.state, writer.uint32(/* id 30, wireType 2 =*/242).fork(), q + 1).ldelim();
                     if (message.error != null && Object.hasOwnProperty.call(message, "error"))
@@ -587,6 +627,10 @@ export const eyepiece = $root.eyepiece = (() => {
                         $root.eyepiece.rpc.v1.KmsOutputs.encode(message.kmsOutputs, writer.uint32(/* id 37, wireType 2 =*/298).fork(), q + 1).ldelim();
                     if (message.goggles != null && Object.hasOwnProperty.call(message, "goggles"))
                         $root.eyepiece.rpc.v1.Goggles.encode(message.goggles, writer.uint32(/* id 38, wireType 2 =*/306).fork(), q + 1).ldelim();
+                    if (message.captureTargets != null && Object.hasOwnProperty.call(message, "captureTargets"))
+                        $root.eyepiece.rpc.v1.CaptureTargets.encode(message.captureTargets, writer.uint32(/* id 39, wireType 2 =*/314).fork(), q + 1).ldelim();
+                    if (message.captureThumbnail != null && Object.hasOwnProperty.call(message, "captureThumbnail"))
+                        $root.eyepiece.rpc.v1.CaptureThumbnail.encode(message.captureThumbnail, writer.uint32(/* id 40, wireType 2 =*/322).fork(), q + 1).ldelim();
                     if (message.video != null && Object.hasOwnProperty.call(message, "video"))
                         $root.eyepiece.rpc.v1.Video.encode(message.video, writer.uint32(/* id 50, wireType 2 =*/402).fork(), q + 1).ldelim();
                     if (message.ping != null && Object.hasOwnProperty.call(message, "ping"))
@@ -719,6 +763,14 @@ export const eyepiece = $root.eyepiece = (() => {
                                 message.setGogglesSetting = $root.eyepiece.rpc.v1.SetGogglesSetting.decode(reader, reader.uint32(), undefined, long + 1);
                                 break;
                             }
+                        case 21: {
+                                message.listCaptureTargets = $root.eyepiece.rpc.v1.ListCaptureTargets.decode(reader, reader.uint32(), undefined, long + 1);
+                                break;
+                            }
+                        case 22: {
+                                message.getCaptureThumbnail = $root.eyepiece.rpc.v1.GetCaptureThumbnail.decode(reader, reader.uint32(), undefined, long + 1);
+                                break;
+                            }
                         case 30: {
                                 message.state = $root.eyepiece.rpc.v1.State.decode(reader, reader.uint32(), undefined, long + 1);
                                 break;
@@ -753,6 +805,14 @@ export const eyepiece = $root.eyepiece = (() => {
                             }
                         case 38: {
                                 message.goggles = $root.eyepiece.rpc.v1.Goggles.decode(reader, reader.uint32(), undefined, long + 1);
+                                break;
+                            }
+                        case 39: {
+                                message.captureTargets = $root.eyepiece.rpc.v1.CaptureTargets.decode(reader, reader.uint32(), undefined, long + 1);
+                                break;
+                            }
+                        case 40: {
+                                message.captureThumbnail = $root.eyepiece.rpc.v1.CaptureThumbnail.decode(reader, reader.uint32(), undefined, long + 1);
                                 break;
                             }
                         case 50: {
@@ -975,6 +1035,26 @@ export const eyepiece = $root.eyepiece = (() => {
                                 return "setGogglesSetting." + error;
                         }
                     }
+                    if (message.listCaptureTargets != null && Object.hasOwnProperty.call(message, "listCaptureTargets")) {
+                        if (properties.message === 1)
+                            return "message: multiple values";
+                        properties.message = 1;
+                        {
+                            let error = $root.eyepiece.rpc.v1.ListCaptureTargets.verify(message.listCaptureTargets, long + 1);
+                            if (error)
+                                return "listCaptureTargets." + error;
+                        }
+                    }
+                    if (message.getCaptureThumbnail != null && Object.hasOwnProperty.call(message, "getCaptureThumbnail")) {
+                        if (properties.message === 1)
+                            return "message: multiple values";
+                        properties.message = 1;
+                        {
+                            let error = $root.eyepiece.rpc.v1.GetCaptureThumbnail.verify(message.getCaptureThumbnail, long + 1);
+                            if (error)
+                                return "getCaptureThumbnail." + error;
+                        }
+                    }
                     if (message.state != null && Object.hasOwnProperty.call(message, "state")) {
                         if (properties.message === 1)
                             return "message: multiple values";
@@ -1060,6 +1140,26 @@ export const eyepiece = $root.eyepiece = (() => {
                             let error = $root.eyepiece.rpc.v1.Goggles.verify(message.goggles, long + 1);
                             if (error)
                                 return "goggles." + error;
+                        }
+                    }
+                    if (message.captureTargets != null && Object.hasOwnProperty.call(message, "captureTargets")) {
+                        if (properties.message === 1)
+                            return "message: multiple values";
+                        properties.message = 1;
+                        {
+                            let error = $root.eyepiece.rpc.v1.CaptureTargets.verify(message.captureTargets, long + 1);
+                            if (error)
+                                return "captureTargets." + error;
+                        }
+                    }
+                    if (message.captureThumbnail != null && Object.hasOwnProperty.call(message, "captureThumbnail")) {
+                        if (properties.message === 1)
+                            return "message: multiple values";
+                        properties.message = 1;
+                        {
+                            let error = $root.eyepiece.rpc.v1.CaptureThumbnail.verify(message.captureThumbnail, long + 1);
+                            if (error)
+                                return "captureThumbnail." + error;
                         }
                     }
                     if (message.video != null && Object.hasOwnProperty.call(message, "video")) {
@@ -1274,6 +1374,16 @@ export const eyepiece = $root.eyepiece = (() => {
                             throw TypeError(".eyepiece.rpc.v1.Envelope.setGogglesSetting: object expected");
                         message.setGogglesSetting = $root.eyepiece.rpc.v1.SetGogglesSetting.fromObject(object.setGogglesSetting, long + 1);
                     }
+                    if (object.listCaptureTargets != null) {
+                        if (!$util.isObject(object.listCaptureTargets))
+                            throw TypeError(".eyepiece.rpc.v1.Envelope.listCaptureTargets: object expected");
+                        message.listCaptureTargets = $root.eyepiece.rpc.v1.ListCaptureTargets.fromObject(object.listCaptureTargets, long + 1);
+                    }
+                    if (object.getCaptureThumbnail != null) {
+                        if (!$util.isObject(object.getCaptureThumbnail))
+                            throw TypeError(".eyepiece.rpc.v1.Envelope.getCaptureThumbnail: object expected");
+                        message.getCaptureThumbnail = $root.eyepiece.rpc.v1.GetCaptureThumbnail.fromObject(object.getCaptureThumbnail, long + 1);
+                    }
                     if (object.state != null) {
                         if (!$util.isObject(object.state))
                             throw TypeError(".eyepiece.rpc.v1.Envelope.state: object expected");
@@ -1315,6 +1425,16 @@ export const eyepiece = $root.eyepiece = (() => {
                         if (!$util.isObject(object.goggles))
                             throw TypeError(".eyepiece.rpc.v1.Envelope.goggles: object expected");
                         message.goggles = $root.eyepiece.rpc.v1.Goggles.fromObject(object.goggles, long + 1);
+                    }
+                    if (object.captureTargets != null) {
+                        if (!$util.isObject(object.captureTargets))
+                            throw TypeError(".eyepiece.rpc.v1.Envelope.captureTargets: object expected");
+                        message.captureTargets = $root.eyepiece.rpc.v1.CaptureTargets.fromObject(object.captureTargets, long + 1);
+                    }
+                    if (object.captureThumbnail != null) {
+                        if (!$util.isObject(object.captureThumbnail))
+                            throw TypeError(".eyepiece.rpc.v1.Envelope.captureThumbnail: object expected");
+                        message.captureThumbnail = $root.eyepiece.rpc.v1.CaptureThumbnail.fromObject(object.captureThumbnail, long + 1);
                     }
                     if (object.video != null) {
                         if (!$util.isObject(object.video))
@@ -1471,6 +1591,16 @@ export const eyepiece = $root.eyepiece = (() => {
                         if (options.oneofs)
                             object.message = "setGogglesSetting";
                     }
+                    if (message.listCaptureTargets != null && Object.hasOwnProperty.call(message, "listCaptureTargets")) {
+                        object.listCaptureTargets = $root.eyepiece.rpc.v1.ListCaptureTargets.toObject(message.listCaptureTargets, options, q + 1);
+                        if (options.oneofs)
+                            object.message = "listCaptureTargets";
+                    }
+                    if (message.getCaptureThumbnail != null && Object.hasOwnProperty.call(message, "getCaptureThumbnail")) {
+                        object.getCaptureThumbnail = $root.eyepiece.rpc.v1.GetCaptureThumbnail.toObject(message.getCaptureThumbnail, options, q + 1);
+                        if (options.oneofs)
+                            object.message = "getCaptureThumbnail";
+                    }
                     if (message.state != null && Object.hasOwnProperty.call(message, "state")) {
                         object.state = $root.eyepiece.rpc.v1.State.toObject(message.state, options, q + 1);
                         if (options.oneofs)
@@ -1515,6 +1645,16 @@ export const eyepiece = $root.eyepiece = (() => {
                         object.goggles = $root.eyepiece.rpc.v1.Goggles.toObject(message.goggles, options, q + 1);
                         if (options.oneofs)
                             object.message = "goggles";
+                    }
+                    if (message.captureTargets != null && Object.hasOwnProperty.call(message, "captureTargets")) {
+                        object.captureTargets = $root.eyepiece.rpc.v1.CaptureTargets.toObject(message.captureTargets, options, q + 1);
+                        if (options.oneofs)
+                            object.message = "captureTargets";
+                    }
+                    if (message.captureThumbnail != null && Object.hasOwnProperty.call(message, "captureThumbnail")) {
+                        object.captureThumbnail = $root.eyepiece.rpc.v1.CaptureThumbnail.toObject(message.captureThumbnail, options, q + 1);
+                        if (options.oneofs)
+                            object.message = "captureThumbnail";
                     }
                     if (message.video != null && Object.hasOwnProperty.call(message, "video")) {
                         object.video = $root.eyepiece.rpc.v1.Video.toObject(message.video, options, q + 1);
@@ -4804,6 +4944,476 @@ export const eyepiece = $root.eyepiece = (() => {
                 return ListKmsOutputs;
             })();
 
+            v1.ListCaptureTargets = (function() {
+
+                /**
+                 * Properties of a ListCaptureTargets.
+                 * @memberof eyepiece.rpc.v1
+                 * @interface IListCaptureTargets
+                 */
+
+                /**
+                 * Constructs a new ListCaptureTargets.
+                 * @memberof eyepiece.rpc.v1
+                 * @classdesc Represents a ListCaptureTargets.
+                 * @implements IListCaptureTargets
+                 * @constructor
+                 * @param {eyepiece.rpc.v1.IListCaptureTargets=} [properties] Properties to set
+                 */
+                function ListCaptureTargets(properties) {
+                    if (properties)
+                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                }
+
+                /**
+                 * Creates a new ListCaptureTargets instance using the specified properties.
+                 * @function create
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {eyepiece.rpc.v1.IListCaptureTargets=} [properties] Properties to set
+                 * @returns {eyepiece.rpc.v1.ListCaptureTargets} ListCaptureTargets instance
+                 */
+                ListCaptureTargets.create = function create(properties) {
+                    return new ListCaptureTargets(properties);
+                };
+
+                /**
+                 * Encodes the specified ListCaptureTargets message. Does not implicitly {@link eyepiece.rpc.v1.ListCaptureTargets.verify|verify} messages.
+                 * @function encode
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {eyepiece.rpc.v1.IListCaptureTargets} message ListCaptureTargets message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                ListCaptureTargets.encode = function encode(message, writer, q) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    return writer;
+                };
+
+                /**
+                 * Encodes the specified ListCaptureTargets message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.ListCaptureTargets.verify|verify} messages.
+                 * @function encodeDelimited
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {eyepiece.rpc.v1.IListCaptureTargets} message ListCaptureTargets message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                ListCaptureTargets.encodeDelimited = function encodeDelimited(message, writer) {
+                    return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+                };
+
+                /**
+                 * Decodes a ListCaptureTargets message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {eyepiece.rpc.v1.ListCaptureTargets} ListCaptureTargets
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                ListCaptureTargets.decode = function decode(reader, length, error, long) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $Reader.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let end, message;
+                    if (length === undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = new $root.eyepiece.rpc.v1.ListCaptureTargets();
+                    while (reader.pos < end) {
+                        let tag = reader.uint32();
+                        if (tag === error)
+                            break;
+                        switch (tag >>> 3) {
+                        default:
+                            reader.skipType(tag & 7, long);
+                            break;
+                        }
+                    }
+                    if (length !== undefined) {
+                        if (reader.pos !== end)
+                            throw RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    return message;
+                };
+
+                /**
+                 * Decodes a ListCaptureTargets message from the specified reader or buffer, length delimited.
+                 * @function decodeDelimited
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @returns {eyepiece.rpc.v1.ListCaptureTargets} ListCaptureTargets
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                ListCaptureTargets.decodeDelimited = function decodeDelimited(reader) {
+                    if (!(reader instanceof $Reader))
+                        reader = new $Reader(reader);
+                    return this.decode(reader, reader.uint32());
+                };
+
+                /**
+                 * Verifies a ListCaptureTargets message.
+                 * @function verify
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {Object.<string,*>} message Plain object to verify
+                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
+                 */
+                ListCaptureTargets.verify = function verify(message, long) {
+                    if (typeof message !== "object" || message === null)
+                        return "object expected";
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        return "maximum nesting depth exceeded";
+                    return null;
+                };
+
+                /**
+                 * Creates a ListCaptureTargets message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {eyepiece.rpc.v1.ListCaptureTargets} ListCaptureTargets
+                 */
+                ListCaptureTargets.fromObject = function fromObject(object, long) {
+                    if (object instanceof $root.eyepiece.rpc.v1.ListCaptureTargets)
+                        return object;
+                    return new $root.eyepiece.rpc.v1.ListCaptureTargets();
+                };
+
+                /**
+                 * Creates a plain object from a ListCaptureTargets message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {eyepiece.rpc.v1.ListCaptureTargets} message ListCaptureTargets
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                ListCaptureTargets.toObject = function toObject() {
+                    return {};
+                };
+
+                /**
+                 * Converts this ListCaptureTargets to JSON.
+                 * @function toJSON
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                ListCaptureTargets.prototype.toJSON = function toJSON() {
+                    return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the default type url for ListCaptureTargets
+                 * @function getTypeUrl
+                 * @memberof eyepiece.rpc.v1.ListCaptureTargets
+                 * @static
+                 * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns {string} The default type url
+                 */
+                ListCaptureTargets.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                    if (typeUrlPrefix === undefined) {
+                        typeUrlPrefix = "type.googleapis.com";
+                    }
+                    return typeUrlPrefix + "/eyepiece.rpc.v1.ListCaptureTargets";
+                };
+
+                return ListCaptureTargets;
+            })();
+
+            v1.GetCaptureThumbnail = (function() {
+
+                /**
+                 * Properties of a GetCaptureThumbnail.
+                 * @memberof eyepiece.rpc.v1
+                 * @interface IGetCaptureThumbnail
+                 * @property {boolean|null} [window] GetCaptureThumbnail window
+                 * @property {number|null} [id] GetCaptureThumbnail id
+                 */
+
+                /**
+                 * Constructs a new GetCaptureThumbnail.
+                 * @memberof eyepiece.rpc.v1
+                 * @classdesc Represents a GetCaptureThumbnail.
+                 * @implements IGetCaptureThumbnail
+                 * @constructor
+                 * @param {eyepiece.rpc.v1.IGetCaptureThumbnail=} [properties] Properties to set
+                 */
+                function GetCaptureThumbnail(properties) {
+                    if (properties)
+                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                }
+
+                /**
+                 * GetCaptureThumbnail window.
+                 * @member {boolean} window
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @instance
+                 */
+                GetCaptureThumbnail.prototype.window = false;
+
+                /**
+                 * GetCaptureThumbnail id.
+                 * @member {number} id
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @instance
+                 */
+                GetCaptureThumbnail.prototype.id = 0;
+
+                /**
+                 * Creates a new GetCaptureThumbnail instance using the specified properties.
+                 * @function create
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {eyepiece.rpc.v1.IGetCaptureThumbnail=} [properties] Properties to set
+                 * @returns {eyepiece.rpc.v1.GetCaptureThumbnail} GetCaptureThumbnail instance
+                 */
+                GetCaptureThumbnail.create = function create(properties) {
+                    return new GetCaptureThumbnail(properties);
+                };
+
+                /**
+                 * Encodes the specified GetCaptureThumbnail message. Does not implicitly {@link eyepiece.rpc.v1.GetCaptureThumbnail.verify|verify} messages.
+                 * @function encode
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {eyepiece.rpc.v1.IGetCaptureThumbnail} message GetCaptureThumbnail message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                GetCaptureThumbnail.encode = function encode(message, writer, q) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        writer.uint32(/* id 1, wireType 0 =*/8).bool(message.window);
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.id);
+                    return writer;
+                };
+
+                /**
+                 * Encodes the specified GetCaptureThumbnail message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.GetCaptureThumbnail.verify|verify} messages.
+                 * @function encodeDelimited
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {eyepiece.rpc.v1.IGetCaptureThumbnail} message GetCaptureThumbnail message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                GetCaptureThumbnail.encodeDelimited = function encodeDelimited(message, writer) {
+                    return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+                };
+
+                /**
+                 * Decodes a GetCaptureThumbnail message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {eyepiece.rpc.v1.GetCaptureThumbnail} GetCaptureThumbnail
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                GetCaptureThumbnail.decode = function decode(reader, length, error, long) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $Reader.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let end, message;
+                    if (length === undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = new $root.eyepiece.rpc.v1.GetCaptureThumbnail();
+                    while (reader.pos < end) {
+                        let tag = reader.uint32();
+                        if (tag === error)
+                            break;
+                        switch (tag >>> 3) {
+                        case 1: {
+                                message.window = reader.bool();
+                                break;
+                            }
+                        case 2: {
+                                message.id = reader.uint32();
+                                break;
+                            }
+                        default:
+                            reader.skipType(tag & 7, long);
+                            break;
+                        }
+                    }
+                    if (length !== undefined) {
+                        if (reader.pos !== end)
+                            throw RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    return message;
+                };
+
+                /**
+                 * Decodes a GetCaptureThumbnail message from the specified reader or buffer, length delimited.
+                 * @function decodeDelimited
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @returns {eyepiece.rpc.v1.GetCaptureThumbnail} GetCaptureThumbnail
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                GetCaptureThumbnail.decodeDelimited = function decodeDelimited(reader) {
+                    if (!(reader instanceof $Reader))
+                        reader = new $Reader(reader);
+                    return this.decode(reader, reader.uint32());
+                };
+
+                /**
+                 * Verifies a GetCaptureThumbnail message.
+                 * @function verify
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {Object.<string,*>} message Plain object to verify
+                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
+                 */
+                GetCaptureThumbnail.verify = function verify(message, long) {
+                    if (typeof message !== "object" || message === null)
+                        return "object expected";
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        return "maximum nesting depth exceeded";
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        if (typeof message.window !== "boolean")
+                            return "window: boolean expected";
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        if (!$util.isInteger(message.id))
+                            return "id: integer expected";
+                    return null;
+                };
+
+                /**
+                 * Creates a GetCaptureThumbnail message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {eyepiece.rpc.v1.GetCaptureThumbnail} GetCaptureThumbnail
+                 */
+                GetCaptureThumbnail.fromObject = function fromObject(object, long) {
+                    if (object instanceof $root.eyepiece.rpc.v1.GetCaptureThumbnail)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw TypeError(".eyepiece.rpc.v1.GetCaptureThumbnail: object expected");
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let message = new $root.eyepiece.rpc.v1.GetCaptureThumbnail();
+                    if (object.window != null)
+                        message.window = Boolean(object.window);
+                    if (object.id != null)
+                        message.id = object.id >>> 0;
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a GetCaptureThumbnail message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {eyepiece.rpc.v1.GetCaptureThumbnail} message GetCaptureThumbnail
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                GetCaptureThumbnail.toObject = function toObject(message, options, q) {
+                    if (!options)
+                        options = {};
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.window = false;
+                        object.id = 0;
+                    }
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        object.window = message.window;
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        object.id = message.id;
+                    return object;
+                };
+
+                /**
+                 * Converts this GetCaptureThumbnail to JSON.
+                 * @function toJSON
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                GetCaptureThumbnail.prototype.toJSON = function toJSON() {
+                    return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the default type url for GetCaptureThumbnail
+                 * @function getTypeUrl
+                 * @memberof eyepiece.rpc.v1.GetCaptureThumbnail
+                 * @static
+                 * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns {string} The default type url
+                 */
+                GetCaptureThumbnail.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                    if (typeUrlPrefix === undefined) {
+                        typeUrlPrefix = "type.googleapis.com";
+                    }
+                    return typeUrlPrefix + "/eyepiece.rpc.v1.GetCaptureThumbnail";
+                };
+
+                return GetCaptureThumbnail;
+            })();
+
             v1.State = (function() {
 
                 /**
@@ -7613,6 +8223,994 @@ export const eyepiece = $root.eyepiece = (() => {
                 };
 
                 return KmsOutputs;
+            })();
+
+            v1.CaptureTarget = (function() {
+
+                /**
+                 * Properties of a CaptureTarget.
+                 * @memberof eyepiece.rpc.v1
+                 * @interface ICaptureTarget
+                 * @property {boolean|null} [window] CaptureTarget window
+                 * @property {number|null} [id] CaptureTarget id
+                 * @property {string|null} [title] CaptureTarget title
+                 * @property {string|null} [application] CaptureTarget application
+                 * @property {number|null} [width] CaptureTarget width
+                 * @property {number|null} [height] CaptureTarget height
+                 * @property {boolean|null} [onScreen] CaptureTarget onScreen
+                 */
+
+                /**
+                 * Constructs a new CaptureTarget.
+                 * @memberof eyepiece.rpc.v1
+                 * @classdesc Represents a CaptureTarget.
+                 * @implements ICaptureTarget
+                 * @constructor
+                 * @param {eyepiece.rpc.v1.ICaptureTarget=} [properties] Properties to set
+                 */
+                function CaptureTarget(properties) {
+                    if (properties)
+                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                }
+
+                /**
+                 * CaptureTarget window.
+                 * @member {boolean} window
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @instance
+                 */
+                CaptureTarget.prototype.window = false;
+
+                /**
+                 * CaptureTarget id.
+                 * @member {number} id
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @instance
+                 */
+                CaptureTarget.prototype.id = 0;
+
+                /**
+                 * CaptureTarget title.
+                 * @member {string} title
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @instance
+                 */
+                CaptureTarget.prototype.title = "";
+
+                /**
+                 * CaptureTarget application.
+                 * @member {string} application
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @instance
+                 */
+                CaptureTarget.prototype.application = "";
+
+                /**
+                 * CaptureTarget width.
+                 * @member {number} width
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @instance
+                 */
+                CaptureTarget.prototype.width = 0;
+
+                /**
+                 * CaptureTarget height.
+                 * @member {number} height
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @instance
+                 */
+                CaptureTarget.prototype.height = 0;
+
+                /**
+                 * CaptureTarget onScreen.
+                 * @member {boolean} onScreen
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @instance
+                 */
+                CaptureTarget.prototype.onScreen = false;
+
+                /**
+                 * Creates a new CaptureTarget instance using the specified properties.
+                 * @function create
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureTarget=} [properties] Properties to set
+                 * @returns {eyepiece.rpc.v1.CaptureTarget} CaptureTarget instance
+                 */
+                CaptureTarget.create = function create(properties) {
+                    return new CaptureTarget(properties);
+                };
+
+                /**
+                 * Encodes the specified CaptureTarget message. Does not implicitly {@link eyepiece.rpc.v1.CaptureTarget.verify|verify} messages.
+                 * @function encode
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureTarget} message CaptureTarget message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                CaptureTarget.encode = function encode(message, writer, q) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        writer.uint32(/* id 1, wireType 0 =*/8).bool(message.window);
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.id);
+                    if (message.title != null && Object.hasOwnProperty.call(message, "title"))
+                        writer.uint32(/* id 3, wireType 2 =*/26).string(message.title);
+                    if (message.application != null && Object.hasOwnProperty.call(message, "application"))
+                        writer.uint32(/* id 4, wireType 2 =*/34).string(message.application);
+                    if (message.width != null && Object.hasOwnProperty.call(message, "width"))
+                        writer.uint32(/* id 5, wireType 0 =*/40).uint32(message.width);
+                    if (message.height != null && Object.hasOwnProperty.call(message, "height"))
+                        writer.uint32(/* id 6, wireType 0 =*/48).uint32(message.height);
+                    if (message.onScreen != null && Object.hasOwnProperty.call(message, "onScreen"))
+                        writer.uint32(/* id 7, wireType 0 =*/56).bool(message.onScreen);
+                    return writer;
+                };
+
+                /**
+                 * Encodes the specified CaptureTarget message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.CaptureTarget.verify|verify} messages.
+                 * @function encodeDelimited
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureTarget} message CaptureTarget message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                CaptureTarget.encodeDelimited = function encodeDelimited(message, writer) {
+                    return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+                };
+
+                /**
+                 * Decodes a CaptureTarget message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {eyepiece.rpc.v1.CaptureTarget} CaptureTarget
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                CaptureTarget.decode = function decode(reader, length, error, long) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $Reader.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let end, message;
+                    if (length === undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = new $root.eyepiece.rpc.v1.CaptureTarget();
+                    while (reader.pos < end) {
+                        let tag = reader.uint32();
+                        if (tag === error)
+                            break;
+                        switch (tag >>> 3) {
+                        case 1: {
+                                message.window = reader.bool();
+                                break;
+                            }
+                        case 2: {
+                                message.id = reader.uint32();
+                                break;
+                            }
+                        case 3: {
+                                message.title = reader.string();
+                                break;
+                            }
+                        case 4: {
+                                message.application = reader.string();
+                                break;
+                            }
+                        case 5: {
+                                message.width = reader.uint32();
+                                break;
+                            }
+                        case 6: {
+                                message.height = reader.uint32();
+                                break;
+                            }
+                        case 7: {
+                                message.onScreen = reader.bool();
+                                break;
+                            }
+                        default:
+                            reader.skipType(tag & 7, long);
+                            break;
+                        }
+                    }
+                    if (length !== undefined) {
+                        if (reader.pos !== end)
+                            throw RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    return message;
+                };
+
+                /**
+                 * Decodes a CaptureTarget message from the specified reader or buffer, length delimited.
+                 * @function decodeDelimited
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @returns {eyepiece.rpc.v1.CaptureTarget} CaptureTarget
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                CaptureTarget.decodeDelimited = function decodeDelimited(reader) {
+                    if (!(reader instanceof $Reader))
+                        reader = new $Reader(reader);
+                    return this.decode(reader, reader.uint32());
+                };
+
+                /**
+                 * Verifies a CaptureTarget message.
+                 * @function verify
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {Object.<string,*>} message Plain object to verify
+                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
+                 */
+                CaptureTarget.verify = function verify(message, long) {
+                    if (typeof message !== "object" || message === null)
+                        return "object expected";
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        return "maximum nesting depth exceeded";
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        if (typeof message.window !== "boolean")
+                            return "window: boolean expected";
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        if (!$util.isInteger(message.id))
+                            return "id: integer expected";
+                    if (message.title != null && Object.hasOwnProperty.call(message, "title"))
+                        if (!$util.isString(message.title))
+                            return "title: string expected";
+                    if (message.application != null && Object.hasOwnProperty.call(message, "application"))
+                        if (!$util.isString(message.application))
+                            return "application: string expected";
+                    if (message.width != null && Object.hasOwnProperty.call(message, "width"))
+                        if (!$util.isInteger(message.width))
+                            return "width: integer expected";
+                    if (message.height != null && Object.hasOwnProperty.call(message, "height"))
+                        if (!$util.isInteger(message.height))
+                            return "height: integer expected";
+                    if (message.onScreen != null && Object.hasOwnProperty.call(message, "onScreen"))
+                        if (typeof message.onScreen !== "boolean")
+                            return "onScreen: boolean expected";
+                    return null;
+                };
+
+                /**
+                 * Creates a CaptureTarget message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {eyepiece.rpc.v1.CaptureTarget} CaptureTarget
+                 */
+                CaptureTarget.fromObject = function fromObject(object, long) {
+                    if (object instanceof $root.eyepiece.rpc.v1.CaptureTarget)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw TypeError(".eyepiece.rpc.v1.CaptureTarget: object expected");
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let message = new $root.eyepiece.rpc.v1.CaptureTarget();
+                    if (object.window != null)
+                        message.window = Boolean(object.window);
+                    if (object.id != null)
+                        message.id = object.id >>> 0;
+                    if (object.title != null)
+                        message.title = String(object.title);
+                    if (object.application != null)
+                        message.application = String(object.application);
+                    if (object.width != null)
+                        message.width = object.width >>> 0;
+                    if (object.height != null)
+                        message.height = object.height >>> 0;
+                    if (object.onScreen != null)
+                        message.onScreen = Boolean(object.onScreen);
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a CaptureTarget message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {eyepiece.rpc.v1.CaptureTarget} message CaptureTarget
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                CaptureTarget.toObject = function toObject(message, options, q) {
+                    if (!options)
+                        options = {};
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.window = false;
+                        object.id = 0;
+                        object.title = "";
+                        object.application = "";
+                        object.width = 0;
+                        object.height = 0;
+                        object.onScreen = false;
+                    }
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        object.window = message.window;
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        object.id = message.id;
+                    if (message.title != null && Object.hasOwnProperty.call(message, "title"))
+                        object.title = message.title;
+                    if (message.application != null && Object.hasOwnProperty.call(message, "application"))
+                        object.application = message.application;
+                    if (message.width != null && Object.hasOwnProperty.call(message, "width"))
+                        object.width = message.width;
+                    if (message.height != null && Object.hasOwnProperty.call(message, "height"))
+                        object.height = message.height;
+                    if (message.onScreen != null && Object.hasOwnProperty.call(message, "onScreen"))
+                        object.onScreen = message.onScreen;
+                    return object;
+                };
+
+                /**
+                 * Converts this CaptureTarget to JSON.
+                 * @function toJSON
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                CaptureTarget.prototype.toJSON = function toJSON() {
+                    return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the default type url for CaptureTarget
+                 * @function getTypeUrl
+                 * @memberof eyepiece.rpc.v1.CaptureTarget
+                 * @static
+                 * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns {string} The default type url
+                 */
+                CaptureTarget.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                    if (typeUrlPrefix === undefined) {
+                        typeUrlPrefix = "type.googleapis.com";
+                    }
+                    return typeUrlPrefix + "/eyepiece.rpc.v1.CaptureTarget";
+                };
+
+                return CaptureTarget;
+            })();
+
+            v1.CaptureTargets = (function() {
+
+                /**
+                 * Properties of a CaptureTargets.
+                 * @memberof eyepiece.rpc.v1
+                 * @interface ICaptureTargets
+                 * @property {Array.<eyepiece.rpc.v1.ICaptureTarget>|null} [targets] CaptureTargets targets
+                 */
+
+                /**
+                 * Constructs a new CaptureTargets.
+                 * @memberof eyepiece.rpc.v1
+                 * @classdesc Represents a CaptureTargets.
+                 * @implements ICaptureTargets
+                 * @constructor
+                 * @param {eyepiece.rpc.v1.ICaptureTargets=} [properties] Properties to set
+                 */
+                function CaptureTargets(properties) {
+                    this.targets = [];
+                    if (properties)
+                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                }
+
+                /**
+                 * CaptureTargets targets.
+                 * @member {Array.<eyepiece.rpc.v1.ICaptureTarget>} targets
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @instance
+                 */
+                CaptureTargets.prototype.targets = $util.emptyArray;
+
+                /**
+                 * Creates a new CaptureTargets instance using the specified properties.
+                 * @function create
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureTargets=} [properties] Properties to set
+                 * @returns {eyepiece.rpc.v1.CaptureTargets} CaptureTargets instance
+                 */
+                CaptureTargets.create = function create(properties) {
+                    return new CaptureTargets(properties);
+                };
+
+                /**
+                 * Encodes the specified CaptureTargets message. Does not implicitly {@link eyepiece.rpc.v1.CaptureTargets.verify|verify} messages.
+                 * @function encode
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureTargets} message CaptureTargets message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                CaptureTargets.encode = function encode(message, writer, q) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    if (message.targets != null && message.targets.length)
+                        for (let i = 0; i < message.targets.length; ++i)
+                            $root.eyepiece.rpc.v1.CaptureTarget.encode(message.targets[i], writer.uint32(/* id 1, wireType 2 =*/10).fork(), q + 1).ldelim();
+                    return writer;
+                };
+
+                /**
+                 * Encodes the specified CaptureTargets message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.CaptureTargets.verify|verify} messages.
+                 * @function encodeDelimited
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureTargets} message CaptureTargets message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                CaptureTargets.encodeDelimited = function encodeDelimited(message, writer) {
+                    return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+                };
+
+                /**
+                 * Decodes a CaptureTargets message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {eyepiece.rpc.v1.CaptureTargets} CaptureTargets
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                CaptureTargets.decode = function decode(reader, length, error, long) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $Reader.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let end, message;
+                    if (length === undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = new $root.eyepiece.rpc.v1.CaptureTargets();
+                    while (reader.pos < end) {
+                        let tag = reader.uint32();
+                        if (tag === error)
+                            break;
+                        switch (tag >>> 3) {
+                        case 1: {
+                                if (!(message.targets && message.targets.length))
+                                    message.targets = [];
+                                message.targets.push($root.eyepiece.rpc.v1.CaptureTarget.decode(reader, reader.uint32(), undefined, long + 1));
+                                break;
+                            }
+                        default:
+                            reader.skipType(tag & 7, long);
+                            break;
+                        }
+                    }
+                    if (length !== undefined) {
+                        if (reader.pos !== end)
+                            throw RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    return message;
+                };
+
+                /**
+                 * Decodes a CaptureTargets message from the specified reader or buffer, length delimited.
+                 * @function decodeDelimited
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @returns {eyepiece.rpc.v1.CaptureTargets} CaptureTargets
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                CaptureTargets.decodeDelimited = function decodeDelimited(reader) {
+                    if (!(reader instanceof $Reader))
+                        reader = new $Reader(reader);
+                    return this.decode(reader, reader.uint32());
+                };
+
+                /**
+                 * Verifies a CaptureTargets message.
+                 * @function verify
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {Object.<string,*>} message Plain object to verify
+                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
+                 */
+                CaptureTargets.verify = function verify(message, long) {
+                    if (typeof message !== "object" || message === null)
+                        return "object expected";
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        return "maximum nesting depth exceeded";
+                    if (message.targets != null && Object.hasOwnProperty.call(message, "targets")) {
+                        if (!Array.isArray(message.targets))
+                            return "targets: array expected";
+                        for (let i = 0; i < message.targets.length; ++i) {
+                            let error = $root.eyepiece.rpc.v1.CaptureTarget.verify(message.targets[i], long + 1);
+                            if (error)
+                                return "targets." + error;
+                        }
+                    }
+                    return null;
+                };
+
+                /**
+                 * Creates a CaptureTargets message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {eyepiece.rpc.v1.CaptureTargets} CaptureTargets
+                 */
+                CaptureTargets.fromObject = function fromObject(object, long) {
+                    if (object instanceof $root.eyepiece.rpc.v1.CaptureTargets)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw TypeError(".eyepiece.rpc.v1.CaptureTargets: object expected");
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let message = new $root.eyepiece.rpc.v1.CaptureTargets();
+                    if (object.targets) {
+                        if (!Array.isArray(object.targets))
+                            throw TypeError(".eyepiece.rpc.v1.CaptureTargets.targets: array expected");
+                        message.targets = [];
+                        for (let i = 0; i < object.targets.length; ++i) {
+                            if (!$util.isObject(object.targets[i]))
+                                throw TypeError(".eyepiece.rpc.v1.CaptureTargets.targets: object expected");
+                            message.targets[i] = $root.eyepiece.rpc.v1.CaptureTarget.fromObject(object.targets[i], long + 1);
+                        }
+                    }
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a CaptureTargets message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {eyepiece.rpc.v1.CaptureTargets} message CaptureTargets
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                CaptureTargets.toObject = function toObject(message, options, q) {
+                    if (!options)
+                        options = {};
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    let object = {};
+                    if (options.arrays || options.defaults)
+                        object.targets = [];
+                    if (message.targets && message.targets.length) {
+                        object.targets = [];
+                        for (let j = 0; j < message.targets.length; ++j)
+                            object.targets[j] = $root.eyepiece.rpc.v1.CaptureTarget.toObject(message.targets[j], options, q + 1);
+                    }
+                    return object;
+                };
+
+                /**
+                 * Converts this CaptureTargets to JSON.
+                 * @function toJSON
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                CaptureTargets.prototype.toJSON = function toJSON() {
+                    return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the default type url for CaptureTargets
+                 * @function getTypeUrl
+                 * @memberof eyepiece.rpc.v1.CaptureTargets
+                 * @static
+                 * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns {string} The default type url
+                 */
+                CaptureTargets.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                    if (typeUrlPrefix === undefined) {
+                        typeUrlPrefix = "type.googleapis.com";
+                    }
+                    return typeUrlPrefix + "/eyepiece.rpc.v1.CaptureTargets";
+                };
+
+                return CaptureTargets;
+            })();
+
+            v1.CaptureThumbnail = (function() {
+
+                /**
+                 * Properties of a CaptureThumbnail.
+                 * @memberof eyepiece.rpc.v1
+                 * @interface ICaptureThumbnail
+                 * @property {boolean|null} [window] CaptureThumbnail window
+                 * @property {number|null} [id] CaptureThumbnail id
+                 * @property {number|null} [width] CaptureThumbnail width
+                 * @property {number|null} [height] CaptureThumbnail height
+                 * @property {Uint8Array|null} [rgba] CaptureThumbnail rgba
+                 */
+
+                /**
+                 * Constructs a new CaptureThumbnail.
+                 * @memberof eyepiece.rpc.v1
+                 * @classdesc Represents a CaptureThumbnail.
+                 * @implements ICaptureThumbnail
+                 * @constructor
+                 * @param {eyepiece.rpc.v1.ICaptureThumbnail=} [properties] Properties to set
+                 */
+                function CaptureThumbnail(properties) {
+                    if (properties)
+                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                }
+
+                /**
+                 * CaptureThumbnail window.
+                 * @member {boolean} window
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @instance
+                 */
+                CaptureThumbnail.prototype.window = false;
+
+                /**
+                 * CaptureThumbnail id.
+                 * @member {number} id
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @instance
+                 */
+                CaptureThumbnail.prototype.id = 0;
+
+                /**
+                 * CaptureThumbnail width.
+                 * @member {number} width
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @instance
+                 */
+                CaptureThumbnail.prototype.width = 0;
+
+                /**
+                 * CaptureThumbnail height.
+                 * @member {number} height
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @instance
+                 */
+                CaptureThumbnail.prototype.height = 0;
+
+                /**
+                 * CaptureThumbnail rgba.
+                 * @member {Uint8Array} rgba
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @instance
+                 */
+                CaptureThumbnail.prototype.rgba = $util.newBuffer([]);
+
+                /**
+                 * Creates a new CaptureThumbnail instance using the specified properties.
+                 * @function create
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureThumbnail=} [properties] Properties to set
+                 * @returns {eyepiece.rpc.v1.CaptureThumbnail} CaptureThumbnail instance
+                 */
+                CaptureThumbnail.create = function create(properties) {
+                    return new CaptureThumbnail(properties);
+                };
+
+                /**
+                 * Encodes the specified CaptureThumbnail message. Does not implicitly {@link eyepiece.rpc.v1.CaptureThumbnail.verify|verify} messages.
+                 * @function encode
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureThumbnail} message CaptureThumbnail message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                CaptureThumbnail.encode = function encode(message, writer, q) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        writer.uint32(/* id 1, wireType 0 =*/8).bool(message.window);
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        writer.uint32(/* id 2, wireType 0 =*/16).uint32(message.id);
+                    if (message.width != null && Object.hasOwnProperty.call(message, "width"))
+                        writer.uint32(/* id 3, wireType 0 =*/24).uint32(message.width);
+                    if (message.height != null && Object.hasOwnProperty.call(message, "height"))
+                        writer.uint32(/* id 4, wireType 0 =*/32).uint32(message.height);
+                    if (message.rgba != null && Object.hasOwnProperty.call(message, "rgba"))
+                        writer.uint32(/* id 5, wireType 2 =*/42).bytes(message.rgba);
+                    return writer;
+                };
+
+                /**
+                 * Encodes the specified CaptureThumbnail message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.CaptureThumbnail.verify|verify} messages.
+                 * @function encodeDelimited
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {eyepiece.rpc.v1.ICaptureThumbnail} message CaptureThumbnail message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                CaptureThumbnail.encodeDelimited = function encodeDelimited(message, writer) {
+                    return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+                };
+
+                /**
+                 * Decodes a CaptureThumbnail message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {eyepiece.rpc.v1.CaptureThumbnail} CaptureThumbnail
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                CaptureThumbnail.decode = function decode(reader, length, error, long) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $Reader.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let end, message;
+                    if (length === undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = new $root.eyepiece.rpc.v1.CaptureThumbnail();
+                    while (reader.pos < end) {
+                        let tag = reader.uint32();
+                        if (tag === error)
+                            break;
+                        switch (tag >>> 3) {
+                        case 1: {
+                                message.window = reader.bool();
+                                break;
+                            }
+                        case 2: {
+                                message.id = reader.uint32();
+                                break;
+                            }
+                        case 3: {
+                                message.width = reader.uint32();
+                                break;
+                            }
+                        case 4: {
+                                message.height = reader.uint32();
+                                break;
+                            }
+                        case 5: {
+                                message.rgba = reader.bytes();
+                                break;
+                            }
+                        default:
+                            reader.skipType(tag & 7, long);
+                            break;
+                        }
+                    }
+                    if (length !== undefined) {
+                        if (reader.pos !== end)
+                            throw RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    return message;
+                };
+
+                /**
+                 * Decodes a CaptureThumbnail message from the specified reader or buffer, length delimited.
+                 * @function decodeDelimited
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @returns {eyepiece.rpc.v1.CaptureThumbnail} CaptureThumbnail
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                CaptureThumbnail.decodeDelimited = function decodeDelimited(reader) {
+                    if (!(reader instanceof $Reader))
+                        reader = new $Reader(reader);
+                    return this.decode(reader, reader.uint32());
+                };
+
+                /**
+                 * Verifies a CaptureThumbnail message.
+                 * @function verify
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {Object.<string,*>} message Plain object to verify
+                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
+                 */
+                CaptureThumbnail.verify = function verify(message, long) {
+                    if (typeof message !== "object" || message === null)
+                        return "object expected";
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        return "maximum nesting depth exceeded";
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        if (typeof message.window !== "boolean")
+                            return "window: boolean expected";
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        if (!$util.isInteger(message.id))
+                            return "id: integer expected";
+                    if (message.width != null && Object.hasOwnProperty.call(message, "width"))
+                        if (!$util.isInteger(message.width))
+                            return "width: integer expected";
+                    if (message.height != null && Object.hasOwnProperty.call(message, "height"))
+                        if (!$util.isInteger(message.height))
+                            return "height: integer expected";
+                    if (message.rgba != null && Object.hasOwnProperty.call(message, "rgba"))
+                        if (!(message.rgba && typeof message.rgba.length === "number" || $util.isString(message.rgba)))
+                            return "rgba: buffer expected";
+                    return null;
+                };
+
+                /**
+                 * Creates a CaptureThumbnail message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {eyepiece.rpc.v1.CaptureThumbnail} CaptureThumbnail
+                 */
+                CaptureThumbnail.fromObject = function fromObject(object, long) {
+                    if (object instanceof $root.eyepiece.rpc.v1.CaptureThumbnail)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw TypeError(".eyepiece.rpc.v1.CaptureThumbnail: object expected");
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let message = new $root.eyepiece.rpc.v1.CaptureThumbnail();
+                    if (object.window != null)
+                        message.window = Boolean(object.window);
+                    if (object.id != null)
+                        message.id = object.id >>> 0;
+                    if (object.width != null)
+                        message.width = object.width >>> 0;
+                    if (object.height != null)
+                        message.height = object.height >>> 0;
+                    if (object.rgba != null)
+                        if (typeof object.rgba === "string")
+                            $util.base64.decode(object.rgba, message.rgba = $util.newBuffer($util.base64.length(object.rgba)), 0);
+                        else if (object.rgba.length >= 0)
+                            message.rgba = object.rgba;
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a CaptureThumbnail message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {eyepiece.rpc.v1.CaptureThumbnail} message CaptureThumbnail
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                CaptureThumbnail.toObject = function toObject(message, options, q) {
+                    if (!options)
+                        options = {};
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.window = false;
+                        object.id = 0;
+                        object.width = 0;
+                        object.height = 0;
+                        if (options.bytes === String)
+                            object.rgba = "";
+                        else {
+                            object.rgba = [];
+                            if (options.bytes !== Array)
+                                object.rgba = $util.newBuffer(object.rgba);
+                        }
+                    }
+                    if (message.window != null && Object.hasOwnProperty.call(message, "window"))
+                        object.window = message.window;
+                    if (message.id != null && Object.hasOwnProperty.call(message, "id"))
+                        object.id = message.id;
+                    if (message.width != null && Object.hasOwnProperty.call(message, "width"))
+                        object.width = message.width;
+                    if (message.height != null && Object.hasOwnProperty.call(message, "height"))
+                        object.height = message.height;
+                    if (message.rgba != null && Object.hasOwnProperty.call(message, "rgba"))
+                        object.rgba = options.bytes === String ? $util.base64.encode(message.rgba, 0, message.rgba.length) : options.bytes === Array ? Array.prototype.slice.call(message.rgba) : message.rgba;
+                    return object;
+                };
+
+                /**
+                 * Converts this CaptureThumbnail to JSON.
+                 * @function toJSON
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                CaptureThumbnail.prototype.toJSON = function toJSON() {
+                    return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the default type url for CaptureThumbnail
+                 * @function getTypeUrl
+                 * @memberof eyepiece.rpc.v1.CaptureThumbnail
+                 * @static
+                 * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns {string} The default type url
+                 */
+                CaptureThumbnail.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                    if (typeUrlPrefix === undefined) {
+                        typeUrlPrefix = "type.googleapis.com";
+                    }
+                    return typeUrlPrefix + "/eyepiece.rpc.v1.CaptureThumbnail";
+                };
+
+                return CaptureThumbnail;
             })();
 
             v1.Video = (function() {
