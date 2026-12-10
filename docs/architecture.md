@@ -11,15 +11,16 @@
 
 The workspace crates (`crates/`) keep the engine usable without a UI:
 
-| crate | contents |
-|---|---|
-| `eyepiece-link` | The [bridge protocol](protocol/bridge.md) over a TCP or USB bulk link (vectored writes, no access-unit copy), the receive thread, windowed min-RTT clock sync, keyframe requests, opentrack output, statistics, adb deploy and forward. No FFmpeg. |
-| `eyepiece-capture` | The `Capture` trait and its backends: `kms` (libdrm, vblank pacing), `x11` (XShm), `portal` (PipeWire, default feature `pipewire`), `dxgi` (Windows) and `screencapturekit` (macOS), plus `pacer` (refresh decimation). No FFmpeg. |
-| `eyepiece-av` | FFmpeg bindings (bindgen), zero-copy DMA-BUF and CPU frame wrapping, the GPU converter (libavfilter), encoder presets, Annex-B handling, test and file sources. |
-| `eyepiece-pc` | `session::run(Config, Control, Events)` (the library API), `cli` (options to `Config`, adb), and `rpc` (settings, session control and the web server). |
-| `eyepiece-xr` | A separate small tool that forwards the opentrack pose into Monado's remote driver for OpenXR on Linux; see [head tracking](head-tracking.md#openxr-through-monado-linux-experimental). |
+| crate              | contents                                                                                                                                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `eyepiece-link`    | The [bridge protocol](protocol/bridge.md) over a TCP or USB bulk link (vectored writes, no access-unit copy), the receive thread, windowed min-RTT clock sync, keyframe requests, opentrack output, statistics, adb deploy and forward. No FFmpeg. |
+| `eyepiece-capture` | The `Capture` trait and its backends: `kms` (libdrm, vblank pacing), `x11` (XShm), `portal` (PipeWire, default feature `pipewire`), `dxgi` (Windows) and `screencapturekit` (macOS), plus `pacer` (refresh decimation). No FFmpeg.                 |
+| `eyepiece-av`      | FFmpeg bindings (bindgen), zero-copy DMA-BUF and CPU frame wrapping, the GPU converter (libavfilter), encoder presets, Annex-B handling, test and file sources.                                                                                    |
+| `eyepiece-pc`      | `session::run(Config, Control, Events)` (the library API), `cli` (options to `Config`, adb), and `rpc` (settings, session control and the web server).                                                                                             |
+| `eyepiece-xr`      | A separate small tool that forwards the opentrack pose into Monado's remote driver for OpenXR on Linux; see [head tracking](head-tracking.md#openxr-through-monado-linux-experimental).                                                            |
 
 Latency measures:
+
 - **Refresh-synchronised capture.** KMS: `drmWaitVBlank` on the plane's CRTC, then the
   plane's current framebuffer is exported; a frame is only taken when the framebuffer changed
   (page flip) — or when an IDR is needed — and decimated evenly to `--fps` (120 Hz panel →
@@ -57,26 +58,26 @@ The [RPC protocol](protocol/rpc.md) and the [web UI](web-ui.md) control the same
 
 ## Status
 
-| Component | State |
-|---|---|
-| KMS capture (with `setcap`), vblank pacing, 10-bit, VAAPI to NVENC | tested with the goggles |
-| NVENC, VAAPI, x264 | tested |
-| HEVC | works with the bridge's hardware decoder (the macOS default); less tested than H.264 |
-| AMF, QSV | wired up, untested |
-| X11 (XShm) | tested; slow for very large roots, use `--region` |
-| PipeWire portal (default feature `pipewire`, Linux) | builds; not yet run against the goggles |
-| Windows DXGI | builds in CI, never run; CPU copy through a staging texture |
-| macOS ScreenCaptureKit and VideoToolbox | host-side capture and encoding measured on an M4 Pro (see [encoder measurements](benchmarks/encoder.md)); goggles untested |
-| Stereo to the goggles | unavailable |
-| USB bulk transport | experimental |
+| Component                                                          | State                                                                                                                      |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| KMS capture (with `setcap`), vblank pacing, 10-bit, VAAPI to NVENC | tested with the goggles                                                                                                    |
+| NVENC, VAAPI, x264                                                 | tested                                                                                                                     |
+| HEVC                                                               | works with the bridge's hardware decoder (the macOS default); less tested than H.264                                       |
+| AMF, QSV                                                           | wired up, untested                                                                                                         |
+| X11 (XShm)                                                         | tested; slow for very large roots, use `--region`                                                                          |
+| PipeWire portal (default feature `pipewire`, Linux)                | builds; not yet run against the goggles                                                                                    |
+| Windows DXGI                                                       | builds in CI, never run; CPU copy through a staging texture                                                                |
+| macOS ScreenCaptureKit and VideoToolbox                            | host-side capture and encoding measured on an M4 Pro (see [encoder measurements](benchmarks/encoder.md)); goggles untested |
+| Stereo to the goggles                                              | side-by-side via VIDEO0 and 3D timing; requires a stereo-capable bridge                                                    |
+| USB bulk transport                                                 | experimental                                                                                                               |
 
 ## Documentation map
 
-| Topic | Where |
-|---|---|
-| Install and run | [install](install.md), [usage](usage.md) |
-| Features | [PiP and transparency](pip-and-transparency.md), [head tracking](head-tracking.md), [transports](transports.md), [web UI](web-ui.md), [macOS](macos.md) |
-| Wire formats | [bridge protocol](protocol/bridge.md), [RPC protocol](protocol/rpc.md) |
-| Goggles side | [bridge and mod](goggles/bridge.md), [display composition](goggles/display-composition.md), [device dump](goggles/device-dump.md) |
-| Build, test, release | [building](development/building.md) |
-| Measurements | [encoder measurements](benchmarks/encoder.md), [serialization benchmark](benchmarks/serialization.md) |
+| Topic                | Where                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install and run      | [install](install.md), [usage](usage.md)                                                                                                                |
+| Features             | [PiP and transparency](pip-and-transparency.md), [head tracking](head-tracking.md), [transports](transports.md), [web UI](web-ui.md), [macOS](macos.md) |
+| Wire formats         | [bridge protocol](protocol/bridge.md), [RPC protocol](protocol/rpc.md)                                                                                  |
+| Goggles side         | [bridge and mod](goggles/bridge.md), [display composition](goggles/display-composition.md), [device dump](goggles/device-dump.md)                       |
+| Build, test, release | [building](development/building.md)                                                                                                                     |
+| Measurements         | [encoder measurements](benchmarks/encoder.md), [serialization benchmark](benchmarks/serialization.md)                                                   |

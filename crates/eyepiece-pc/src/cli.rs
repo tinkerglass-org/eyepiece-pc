@@ -125,7 +125,7 @@ pub struct Args {
     /// h264 | hevc (default: hevc on macOS, VideoToolbox; else h264)
     #[arg(long, default_value = DEFAULT_CODEC)]
     pub codec: String,
-    /// stereo 3D side-by-side encoding (GFX1 stereo streaming is not available)
+    /// stereo 3D side-by-side streaming (requires a stereo-capable bridge; incompatible with GFX1 output)
     #[arg(long)]
     pub stereo: bool,
     /// GFX1 picture-in-picture pane: WIDTHxHEIGHT+X+Y (live changes require a compatible bridge)
@@ -383,11 +383,20 @@ pub fn pane_config(a: &Args) -> Result<Option<PaneConfig>, String> {
         if source_alpha { PackedAlpha::Source } else { PackedAlpha::Opaque }
     };
     let transparent = source_alpha || a.color_key.is_some();
+    if a.stereo {
+        if a.pane.is_some() || a.pane_opacity != 100 || transparent {
+            return Err("stereo cannot be combined with GFX1 output or transparency".into());
+        }
+        return Ok(None);
+    }
     if a.pane.is_none() && !transparent && (a.no_video || a.no_connect) {
         return Ok(None);
     }
-    if a.stereo || a.no_video || (transparent && a.vf.is_some()) {
-        return Err("GFX1 output requires mono video; transparency does not support --vf".into());
+    if a.no_video {
+        return Err("GFX1 output requires video".into());
+    }
+    if transparent && a.vf.is_some() {
+        return Err("transparency does not support --vf".into());
     }
     let format = if transparent { PaneFormat::Bgra } else { PaneFormat::OpaqueBgra };
     let pane = match &a.pane {
@@ -944,7 +953,9 @@ mod tests {
             assert!(pane_config(&a).is_err(), "{bad}");
         }
         let a = Args { pane: Some("640x480+0+0".into()), stereo: true, ..Args::default() };
-        assert!(pane_config(&a).is_err());
+        assert_eq!(pane_config(&a).unwrap_err(), "stereo cannot be combined with GFX1 output or transparency");
+        let a = Args { stereo: true, pane_opacity: 50, ..Args::default() };
+        assert_eq!(pane_config(&a).unwrap_err(), "stereo cannot be combined with GFX1 output or transparency");
     }
 
     #[test]
@@ -963,12 +974,15 @@ mod tests {
             let config = pane_config(&args).unwrap().unwrap();
             assert_eq!((config.pane.x, config.pane.y, config.pane.width, config.pane.height), (0, 0, 1920, 1080));
             assert_eq!(config.pane.encoded_size(), Ok((3840, 1080)));
-            assert!(pane_config(&Args { stereo: true, ..args }).is_err());
+            assert_eq!(
+                pane_config(&Args { stereo: true, ..args }).unwrap_err(),
+                "stereo cannot be combined with GFX1 output or transparency"
+            );
         }
         assert!(pane_config(&Args { key_blend: 1.1, ..Args::default() }).is_err());
         assert_eq!(pane_config(&Args { key_blend: 0.1, key_similarity: 0.1, ..Args::default() }).unwrap().unwrap().pane.format, PaneFormat::OpaqueBgra);
         assert!(pane_config(&Args { reconnect: true, ..Args::default() }).is_ok());
-        assert!(pane_config(&Args { stereo: true, ..Args::default() }).is_err());
+        assert!(pane_config(&Args { stereo: true, ..Args::default() }).unwrap().is_none());
     }
 
     #[test]
