@@ -184,6 +184,7 @@ pub struct FileSource {
     position_seconds: f64,
     paused: bool,
     seek_target: Option<f64>,
+    last_frame: Option<Frame>,
 }
 unsafe impl Send for FileSource {}
 impl Drop for FileSource {
@@ -248,7 +249,16 @@ impl FileSource {
                 position_seconds: 0.0,
                 paused: false,
                 seek_target: None,
+                last_frame: None,
             })
+        }
+    }
+    fn clone_frame(frame: &Frame) -> Result<Frame, String> {
+        let clone = unsafe { av_frame_clone(frame.0) };
+        if clone.is_null() {
+            Err("clone paused video frame: allocation failed".into())
+        } else {
+            Ok(Frame(clone))
         }
     }
     fn frame_position(&self, frame: &Frame) -> Option<f64> {
@@ -286,6 +296,7 @@ impl FileSource {
         }
         self.position_seconds = target;
         self.seek_target = Some(target);
+        self.last_frame = None;
         Ok(())
     }
     fn decode_one(&mut self) -> Result<Frame, String> {
@@ -330,10 +341,16 @@ impl FileSource {
 }
 impl Source for FileSource {
     fn next(&mut self, _force: bool) -> Result<Option<SourceFrame>, String> {
-        if self.paused {
-            std::thread::sleep(std::time::Duration::from_millis(20));
-            return Ok(None);
+        if self.paused && self.seek_target.is_none() {
+            if let Some(last_frame) = &self.last_frame {
+                let frame = Self::clone_frame(last_frame)?;
+                sleep_until_us(self.pacer.next_due());
+                let t = mono_us();
+                self.pacer.taken(t);
+                return Ok(Some(SourceFrame { frame, t_us: t, t_ready_us: t }));
+            }
         }
+
         let frame = loop {
             let frame = self.decode_one()?;
             if let Some(position) = self.frame_position(&frame) {
@@ -347,6 +364,7 @@ impl Source for FileSource {
                 break frame;
             }
         };
+        self.last_frame = Some(Self::clone_frame(&frame)?);
         sleep_until_us(self.pacer.next_due());
         let t = mono_us();
         self.pacer.taken(t);
@@ -380,5 +398,44 @@ impl Source for FileSource {
             duration_seconds: self.duration_seconds,
             paused: self.paused,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paused_file_source_reuses_its_last_frame() {
+        let frame = Frame::alloc();
+        unsafe {
+            (*frame.0).width = 16;
+            (*frame.0).height = 16;
+            (*frame.0).format = AVPixelFormat::AV_PIX_FMT_YUV420P as i32;
+            check(av_frame_get_buffer(frame.0, 32), "allocate paused source test frame").unwrap();
+        }
+        let original = frame.as_ptr();
+        let mut source = FileSource {
+            fmt: ptr::null_mut(),
+            dec: ptr::null_mut(),
+            stream: 0,
+            start_timestamp: 0,
+            start_seconds: 0.0,
+            pkt: ptr::null_mut(),
+            pacer: Pacer::new(30.0, None),
+            path: String::new(),
+            duration_seconds: 1.0,
+            position_seconds: 0.5,
+            paused: true,
+            seek_target: None,
+            last_frame: Some(frame),
+        };
+
+        let repeated = source.next(false).unwrap().expect("paused source should keep yielding a frame");
+        assert_ne!(repeated.frame.as_ptr(), original);
+        unsafe {
+            assert_eq!((*repeated.frame.0).data[0], (*original).data[0]);
+        }
+        assert!(source.file_playback_state().unwrap().paused);
     }
 }

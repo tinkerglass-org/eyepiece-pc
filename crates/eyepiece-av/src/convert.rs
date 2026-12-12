@@ -468,7 +468,7 @@ impl Converter {
         const PREDICT_SECONDS: f32 = 0.015;
         let predicted_yaw = wrap_degrees(self.stereo_filtered_pose.0 + self.stereo_velocity.0 * PREDICT_SECONDS);
         let predicted_pitch = (self.stereo_filtered_pose.1 + self.stereo_velocity.1 * PREDICT_SECONDS).clamp(-90.0, 90.0);
-        let predicted_roll = self.stereo_filtered_pose.2 + self.stereo_velocity.2 * PREDICT_SECONDS;
+        let predicted_roll = wrap_degrees(self.stereo_filtered_pose.2 + self.stereo_velocity.2 * PREDICT_SECONDS);
         if wrap_degrees(predicted_yaw - self.stereo_pose.0).abs() < 0.25
             && (predicted_pitch - self.stereo_pose.1).abs() < 0.25
             && (predicted_roll - self.stereo_pose.2).abs() < 0.25
@@ -816,6 +816,22 @@ mod tests {
         converter.set_stereo_pose(45.0, 12.0, 0.0).unwrap();
         let steered = converter.convert(yuv420_sbs_frame()).unwrap().unwrap();
         assert_eq!((steered.width(), steered.height()), (64, 32));
+    }
+
+    #[test]
+    fn predicted_roll_stays_in_v360_range_across_wraparound() {
+        let mut settings = config();
+        settings.width = 64;
+        settings.height = 32;
+        settings.target = Target::Nv12;
+        settings.stereo_projection = Some(StereoProjection::Equirectangular);
+        let mut converter = Converter::new(settings, 30);
+        converter.convert(yuv420_sbs_frame()).unwrap().unwrap();
+
+        converter.set_stereo_pose(0.0, 0.0, 179.0).unwrap();
+        converter.set_stereo_pose(0.0, 0.0, -179.0).unwrap();
+
+        assert!((-180.0..180.0).contains(&converter.stereo_pose.2));
     }
 
     #[test]
