@@ -13,7 +13,9 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use eyepiece_av::encoder;
-use eyepiece_av::{ConvertConfig, Converter, Encoder, EncoderConfig, Packet, PackedAlpha, Source, StereoProjection};
+use eyepiece_av::{
+    ConvertConfig, Converter, Encoder, EncoderConfig, FilePlaybackState, Packet, PackedAlpha, Source, StereoProjection,
+};
 use eyepiece_capture::SyncMode;
 use eyepiece_link::clock::mono_us;
 use eyepiece_link::proto;
@@ -105,6 +107,12 @@ pub struct Control {
     pub head_tracking: AtomicU8,
     pub(crate) capture_updates: Mutex<VecDeque<CaptureUpdate>>,
     pub(crate) gui_updates: Mutex<VecDeque<GuiUpdate>>,
+    pub(crate) file_playback: Mutex<Option<FilePlaybackUpdate>>,
+}
+
+pub(crate) struct FilePlaybackUpdate {
+    pub paused: bool,
+    pub seek_seconds: Option<f64>,
 }
 
 pub(crate) struct GuiUpdate {
@@ -187,13 +195,20 @@ pub type LinkFn = Arc<dyn Fn(Option<Arc<Link>>) + Send + Sync>;
 pub struct Events {
     pub log: LogFn,
     pub stats: Arc<dyn Fn(&Snapshot) + Send + Sync>,
+    pub file_playback: Arc<dyn Fn(FilePlaybackState) + Send + Sync>,
     pub au: Option<AuTap>,
     pub on_link: Option<LinkFn>,
 }
 
 impl Events {
     pub fn new(log: LogFn, stats: Arc<dyn Fn(&Snapshot) + Send + Sync>) -> Events {
-        Events { log, stats, au: None, on_link: None }
+        Events {
+            log,
+            stats,
+            file_playback: Arc::new(|_| {}),
+            au: None,
+            on_link: None,
+        }
     }
     fn link_changed(&self, l: Option<Arc<Link>>) {
         if let Some(f) = &self.on_link {
@@ -497,6 +512,8 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
     let need_idr = Arc::new(AtomicBool::new(true));
     let conv_fps = cfg.enc.fps;
     let link_for_view = link.clone();
+    let file_playback_event = ev.file_playback.clone();
+    let log_file_playback = log.clone();
     let stage_a = src.take().map(|mut src| {
         let slot = slot.clone();
         let ctl = ctl.clone();
@@ -510,6 +527,7 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                 let mut convert_cfg = convert_cfg;
                 let mut conv = Converter::new(convert_cfg.clone(), conv_fps);
                 let mut described = false;
+                let mut last_file_playback_event: Option<std::time::Instant> = None;
                 let r: Result<(), String> = (|| {
                     while !ctl.stop.load(Ordering::Relaxed) {
                         let update = ctl.capture_updates.lock().unwrap().pop_front();
@@ -584,6 +602,23 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                             })();
                             complete(result);
                             continue;
+                        }
+                        if let Some(update) = ctl.file_playback.lock().unwrap().take() {
+                            if src.file_playback_state().is_some() {
+                                if let Err(error) = src.set_file_playback(Some(update.paused), update.seek_seconds) {
+                                    log_file_playback(format!("video file control failed: {error}"));
+                                }
+                            } else {
+                                log_file_playback("video file controls are unavailable for the active source".into());
+                            }
+                        }
+                        if let Some(state) = src.file_playback_state() {
+                            if last_file_playback_event
+                                .is_none_or(|last| last.elapsed() >= Duration::from_millis(200))
+                            {
+                                file_playback_event(state);
+                                last_file_playback_event = Some(std::time::Instant::now());
+                            }
                         }
                         // force a frame of a static screen when an IDR is pending
                         let Some(sf) = src.next(need_idr.load(Ordering::Relaxed))? else { continue };

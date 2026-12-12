@@ -98,6 +98,9 @@ export namespace eyepiece {
                 /** Envelope setGogglesSetting */
                 setGogglesSetting?: (eyepiece.rpc.v1.ISetGogglesSetting|null);
 
+                /** Envelope filePlayback */
+                filePlayback?: (eyepiece.rpc.v1.IFilePlayback|null);
+
                 /** Envelope state */
                 state?: (eyepiece.rpc.v1.IState|null);
 
@@ -124,6 +127,9 @@ export namespace eyepiece {
 
                 /** Envelope goggles */
                 goggles?: (eyepiece.rpc.v1.IGoggles|null);
+
+                /** Envelope filePlaybackState */
+                filePlaybackState?: (eyepiece.rpc.v1.IFilePlaybackState|null);
 
                 /** Envelope video */
                 video?: (eyepiece.rpc.v1.IVideo|null);
@@ -216,6 +222,9 @@ export namespace eyepiece {
                 /** Envelope setGogglesSetting. */
                 public setGogglesSetting?: (eyepiece.rpc.v1.ISetGogglesSetting|null);
 
+                /** Envelope filePlayback. */
+                public filePlayback?: (eyepiece.rpc.v1.IFilePlayback|null);
+
                 /** Envelope state. */
                 public state?: (eyepiece.rpc.v1.IState|null);
 
@@ -242,6 +251,9 @@ export namespace eyepiece {
 
                 /** Envelope goggles. */
                 public goggles?: (eyepiece.rpc.v1.IGoggles|null);
+
+                /** Envelope filePlaybackState. */
+                public filePlaybackState?: (eyepiece.rpc.v1.IFilePlaybackState|null);
 
                 /** Envelope video. */
                 public video?: (eyepiece.rpc.v1.IVideo|null);
@@ -283,7 +295,7 @@ export namespace eyepiece {
                 public configureAck?: (eyepiece.rpc.v1.IAcknowledgement|null);
 
                 /** Envelope message. */
-                public message?: ("getState"|"setProperties"|"start"|"stop"|"restart"|"recenter"|"forceIdr"|"setPreview"|"setCommandLine"|"listKmsOutputs"|"setGogglesSetting"|"state"|"error"|"log"|"pose"|"metrics"|"preview"|"acknowledged"|"kmsOutputs"|"goggles"|"video"|"ping"|"control"|"guiAlpha"|"pong"|"frame"|"info"|"keyRequest"|"guiAlphaAck"|"paneAlpha"|"paneAlphaAck"|"configure"|"configureAck");
+                public message?: ("getState"|"setProperties"|"start"|"stop"|"restart"|"recenter"|"forceIdr"|"setPreview"|"setCommandLine"|"listKmsOutputs"|"setGogglesSetting"|"filePlayback"|"state"|"error"|"log"|"pose"|"metrics"|"preview"|"acknowledged"|"kmsOutputs"|"goggles"|"filePlaybackState"|"video"|"ping"|"control"|"guiAlpha"|"pong"|"frame"|"info"|"keyRequest"|"guiAlphaAck"|"paneAlpha"|"paneAlphaAck"|"configure"|"configureAck");
 
                 /**
                  * Creates a new Envelope instance using the specified properties.
@@ -3975,6 +3987,218 @@ export namespace eyepiece {
 
                 /**
                  * Gets the default type url for SetGogglesSetting
+                 * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns The default type url
+                 */
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            /** Properties of a FilePlayback. */
+            interface IFilePlayback {
+
+                /** FilePlayback paused */
+                paused?: (boolean|null);
+
+                /** FilePlayback seekSeconds */
+                seekSeconds?: (number|null);
+            }
+
+            /** Represents a FilePlayback. */
+            class FilePlayback implements IFilePlayback {
+
+                /**
+                 * Constructs a new FilePlayback.
+                 * @param [properties] Properties to set
+                 */
+                constructor(properties?: eyepiece.rpc.v1.IFilePlayback);
+
+                /** FilePlayback paused. */
+                public paused: boolean;
+
+                /** FilePlayback seekSeconds. */
+                public seekSeconds?: (number|null);
+
+                /**
+                 * Creates a new FilePlayback instance using the specified properties.
+                 * @param [properties] Properties to set
+                 * @returns FilePlayback instance
+                 */
+                public static create(properties?: eyepiece.rpc.v1.IFilePlayback): eyepiece.rpc.v1.FilePlayback;
+
+                /**
+                 * Encodes the specified FilePlayback message. Does not implicitly {@link eyepiece.rpc.v1.FilePlayback.verify|verify} messages.
+                 * @param message FilePlayback message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encode(message: eyepiece.rpc.v1.IFilePlayback, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Encodes the specified FilePlayback message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.FilePlayback.verify|verify} messages.
+                 * @param message FilePlayback message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encodeDelimited(message: eyepiece.rpc.v1.IFilePlayback, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Decodes a FilePlayback message from the specified reader or buffer.
+                 * @param reader Reader or buffer to decode from
+                 * @param [length] Message length if known beforehand
+                 * @returns FilePlayback
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): eyepiece.rpc.v1.FilePlayback;
+
+                /**
+                 * Decodes a FilePlayback message from the specified reader or buffer, length delimited.
+                 * @param reader Reader or buffer to decode from
+                 * @returns FilePlayback
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): eyepiece.rpc.v1.FilePlayback;
+
+                /**
+                 * Verifies a FilePlayback message.
+                 * @param message Plain object to verify
+                 * @returns `null` if valid, otherwise the reason why it is not
+                 */
+                public static verify(message: { [k: string]: any }): (string|null);
+
+                /**
+                 * Creates a FilePlayback message from a plain object. Also converts values to their respective internal types.
+                 * @param object Plain object
+                 * @returns FilePlayback
+                 */
+                public static fromObject(object: { [k: string]: any }): eyepiece.rpc.v1.FilePlayback;
+
+                /**
+                 * Creates a plain object from a FilePlayback message. Also converts values to other types if specified.
+                 * @param message FilePlayback
+                 * @param [options] Conversion options
+                 * @returns Plain object
+                 */
+                public static toObject(message: eyepiece.rpc.v1.FilePlayback, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+                /**
+                 * Converts this FilePlayback to JSON.
+                 * @returns JSON object
+                 */
+                public toJSON(): { [k: string]: any };
+
+                /**
+                 * Gets the default type url for FilePlayback
+                 * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns The default type url
+                 */
+                public static getTypeUrl(typeUrlPrefix?: string): string;
+            }
+
+            /** Properties of a FilePlaybackState. */
+            interface IFilePlaybackState {
+
+                /** FilePlaybackState positionSeconds */
+                positionSeconds?: (number|null);
+
+                /** FilePlaybackState durationSeconds */
+                durationSeconds?: (number|null);
+
+                /** FilePlaybackState paused */
+                paused?: (boolean|null);
+            }
+
+            /** Represents a FilePlaybackState. */
+            class FilePlaybackState implements IFilePlaybackState {
+
+                /**
+                 * Constructs a new FilePlaybackState.
+                 * @param [properties] Properties to set
+                 */
+                constructor(properties?: eyepiece.rpc.v1.IFilePlaybackState);
+
+                /** FilePlaybackState positionSeconds. */
+                public positionSeconds: number;
+
+                /** FilePlaybackState durationSeconds. */
+                public durationSeconds: number;
+
+                /** FilePlaybackState paused. */
+                public paused: boolean;
+
+                /**
+                 * Creates a new FilePlaybackState instance using the specified properties.
+                 * @param [properties] Properties to set
+                 * @returns FilePlaybackState instance
+                 */
+                public static create(properties?: eyepiece.rpc.v1.IFilePlaybackState): eyepiece.rpc.v1.FilePlaybackState;
+
+                /**
+                 * Encodes the specified FilePlaybackState message. Does not implicitly {@link eyepiece.rpc.v1.FilePlaybackState.verify|verify} messages.
+                 * @param message FilePlaybackState message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encode(message: eyepiece.rpc.v1.IFilePlaybackState, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Encodes the specified FilePlaybackState message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.FilePlaybackState.verify|verify} messages.
+                 * @param message FilePlaybackState message or plain object to encode
+                 * @param [writer] Writer to encode to
+                 * @returns Writer
+                 */
+                public static encodeDelimited(message: eyepiece.rpc.v1.IFilePlaybackState, writer?: $protobuf.Writer): $protobuf.Writer;
+
+                /**
+                 * Decodes a FilePlaybackState message from the specified reader or buffer.
+                 * @param reader Reader or buffer to decode from
+                 * @param [length] Message length if known beforehand
+                 * @returns FilePlaybackState
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decode(reader: ($protobuf.Reader|Uint8Array), length?: number): eyepiece.rpc.v1.FilePlaybackState;
+
+                /**
+                 * Decodes a FilePlaybackState message from the specified reader or buffer, length delimited.
+                 * @param reader Reader or buffer to decode from
+                 * @returns FilePlaybackState
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                public static decodeDelimited(reader: ($protobuf.Reader|Uint8Array)): eyepiece.rpc.v1.FilePlaybackState;
+
+                /**
+                 * Verifies a FilePlaybackState message.
+                 * @param message Plain object to verify
+                 * @returns `null` if valid, otherwise the reason why it is not
+                 */
+                public static verify(message: { [k: string]: any }): (string|null);
+
+                /**
+                 * Creates a FilePlaybackState message from a plain object. Also converts values to their respective internal types.
+                 * @param object Plain object
+                 * @returns FilePlaybackState
+                 */
+                public static fromObject(object: { [k: string]: any }): eyepiece.rpc.v1.FilePlaybackState;
+
+                /**
+                 * Creates a plain object from a FilePlaybackState message. Also converts values to other types if specified.
+                 * @param message FilePlaybackState
+                 * @param [options] Conversion options
+                 * @returns Plain object
+                 */
+                public static toObject(message: eyepiece.rpc.v1.FilePlaybackState, options?: $protobuf.IConversionOptions): { [k: string]: any };
+
+                /**
+                 * Converts this FilePlaybackState to JSON.
+                 * @returns JSON object
+                 */
+                public toJSON(): { [k: string]: any };
+
+                /**
+                 * Gets the default type url for FilePlaybackState
                  * @param [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
                  * @returns The default type url
                  */

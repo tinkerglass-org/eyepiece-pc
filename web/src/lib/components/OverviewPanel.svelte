@@ -14,6 +14,9 @@
     preview = $bindable(),
     previewSample,
     previewHasAlpha,
+    filePlayback,
+    filePlaybackEnabled,
+    onFilePlayback,
     pose,
     latest,
     schema,
@@ -30,6 +33,9 @@
     preview: PreviewSettings;
     previewSample: eyepiece.rpc.v1.IPreview | undefined;
     previewHasAlpha: boolean;
+    filePlayback: eyepiece.rpc.v1.IFilePlaybackState | undefined;
+    filePlaybackEnabled: boolean;
+    onFilePlayback: (paused: boolean, seekSeconds?: number) => void;
     pose: Pose | null;
     latest: Metrics;
     schema: Schema | undefined;
@@ -43,6 +49,8 @@
     cancelPaneDragUpdate: () => void;
     send: (command: RpcCommand) => Promise<boolean>;
   } = $props();
+  let seeking = $state(false);
+  let seekPosition = $state(0);
 
   const headTrackingSetting = $derived(findSetting(schema, "head_tracking"));
   const paneSetting = $derived(findSetting(schema, "pane"));
@@ -52,6 +60,11 @@
       .map((name) => findSetting(schema, name))
       .filter((setting): setting is Setting => !!setting && setting.visible !== false),
   );
+
+  function formatTime(seconds: number): string {
+    const total = Math.max(0, Math.floor(seconds));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  }
 </script>
 
 <section class="overview-grid">
@@ -78,6 +91,43 @@
         alphaMode={preview.alphaMode}
       />
     </div>
+    {#if filePlaybackEnabled && filePlayback}
+      {@const paused = filePlayback.paused ?? false}
+      {@const position = filePlayback.positionSeconds ?? 0}
+      {@const duration = filePlayback.durationSeconds ?? 0}
+      <div class="file-playback" aria-label="Video File playback controls">
+        <button
+          class="icon-button"
+          aria-label={paused ? "Play Video File" : "Pause Video File"}
+          title={paused ? "Play" : "Pause"}
+          onclick={() => onFilePlayback(!paused)}
+        ><Icon name={paused ? "play" : "pause"} /></button>
+        <label class="file-progress">
+          <span class="sr-only">Video position</span>
+          <input
+            aria-label="Video position"
+            type="range"
+            min="0"
+            max={Math.max(duration, 1)}
+            step="0.1"
+            value={seeking ? seekPosition : Math.min(position, duration)}
+            disabled={duration <= 0}
+            oninput={(event) => {
+              seeking = true;
+              seekPosition = Number(event.currentTarget.value);
+            }}
+            onchange={(event) => {
+              const target = Number(event.currentTarget.value);
+              seeking = false;
+              onFilePlayback(paused, target);
+            }}
+          />
+        </label>
+        <span class="file-time" aria-live="off">
+          {formatTime(position)} / {formatTime(duration)}
+        </span>
+      </div>
+    {/if}
     <details class="preview-tuning">
       <summary>Preview tuning</summary>
       <div class="preview-controls">
@@ -237,6 +287,39 @@
   .visual-slot {
     flex: 1;
     min-height: 0;
+  }
+  .file-playback {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 10px;
+  }
+  .file-progress {
+    flex: 1;
+    min-width: 0;
+  }
+  .file-progress input {
+    display: block;
+    width: 100%;
+    accent-color: #9cddc9;
+  }
+  .file-time {
+    min-width: 78px;
+    color: #a9beb3;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
   .pose-readout span {
     color: #81908a;

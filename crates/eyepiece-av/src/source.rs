@@ -18,11 +18,28 @@ pub struct SourceFrame {
     pub t_ready_us: u64,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct FilePlaybackState {
+    pub position_seconds: f64,
+    pub duration_seconds: f64,
+    pub paused: bool,
+}
+
 pub trait Source: Send {
     /// Next frame when due (see `Capture::next_frame`); None = nothing new for ~100 ms.
     fn next(&mut self, force: bool) -> Result<Option<SourceFrame>, String>;
     fn describe(&self) -> String;
     fn refresh_hz(&self) -> Option<f64>;
+    fn set_file_playback(
+        &mut self,
+        _paused: Option<bool>,
+        _seek_seconds: Option<f64>,
+    ) -> Result<(), String> {
+        Err("the active source is not a video file".into())
+    }
+    fn file_playback_state(&self) -> Option<FilePlaybackState> {
+        None
+    }
 }
 
 /// A screen capture backend → AVFrames (DMA-BUF → DRM_PRIME, CPU → wrapped buffer).
@@ -158,9 +175,15 @@ pub struct FileSource {
     fmt: *mut AVFormatContext,
     dec: *mut AVCodecContext,
     stream: i32,
+    start_timestamp: i64,
+    start_seconds: f64,
     pkt: *mut AVPacket,
     pacer: Pacer,
     path: String,
+    duration_seconds: f64,
+    position_seconds: f64,
+    paused: bool,
+    seek_target: Option<f64>,
 }
 unsafe impl Send for FileSource {}
 impl Drop for FileSource {
@@ -183,13 +206,87 @@ impl FileSource {
                 av_find_best_stream(fmt, AVMediaType::AVMEDIA_TYPE_VIDEO, -1, -1, &mut codec, 0),
                 "no video stream",
             )?;
-            let dec = avcodec_alloc_context3(codec);
             let st = *(*fmt).streams.add(stream as usize);
+            let time_base = (*st).time_base;
+            let raw_start_timestamp = (*st).start_time;
+            let start_timestamp = if raw_start_timestamp == i64::MIN {
+                0
+            } else {
+                raw_start_timestamp
+            };
+            let start_seconds = if raw_start_timestamp != i64::MIN && time_base.den > 0 {
+                raw_start_timestamp as f64 * time_base.num as f64 / time_base.den as f64
+            } else {
+                0.0
+            };
+            let stream_duration = if (*st).duration > 0 && time_base.den > 0 {
+                (*st).duration as f64 * time_base.num as f64 / time_base.den as f64
+            } else {
+                0.0
+            };
+            let duration_seconds = if stream_duration > 0.0 {
+                stream_duration
+            } else if (*fmt).duration > 0 {
+                (*fmt).duration as f64 / AV_TIME_BASE as f64
+            } else {
+                0.0
+            };
+            let dec = avcodec_alloc_context3(codec);
             avcodec_parameters_to_context(dec, (*st).codecpar);
             (*dec).thread_count = 0;
             check(avcodec_open2(dec, codec, ptr::null_mut()), "open decoder")?;
-            Ok(FileSource { fmt, dec, stream, pkt: av_packet_alloc(), pacer: Pacer::new(fps as f64, None), path: path.into() })
+            Ok(FileSource {
+                fmt,
+                dec,
+                stream,
+                start_timestamp,
+                start_seconds,
+                pkt: av_packet_alloc(),
+                pacer: Pacer::new(fps as f64, None),
+                path: path.into(),
+                duration_seconds,
+                position_seconds: 0.0,
+                paused: false,
+                seek_target: None,
+            })
         }
+    }
+    fn frame_position(&self, frame: &Frame) -> Option<f64> {
+        unsafe {
+            let timestamp = (*frame.0).best_effort_timestamp;
+            if timestamp == i64::MIN {
+                return None;
+            }
+            let stream = *(*self.fmt).streams.add(self.stream as usize);
+            let time_base = (*stream).time_base;
+            if time_base.den <= 0 {
+                None
+            } else {
+                Some(
+                    timestamp as f64 * time_base.num as f64 / time_base.den as f64
+                        - self.start_seconds,
+                )
+            }
+        }
+    }
+    fn seek(&mut self, seconds: f64) -> Result<(), String> {
+        let target = if self.duration_seconds > 0.0 {
+            seconds.min((self.duration_seconds - 0.001).max(0.0))
+        } else {
+            seconds
+        };
+        let timestamp = ((target + self.start_seconds) * AV_TIME_BASE as f64).round() as i64;
+        check(
+            unsafe { av_seek_frame(self.fmt, -1, timestamp, AVSEEK_FLAG_BACKWARD as i32) },
+            "seek video file",
+        )?;
+        unsafe {
+            avcodec_flush_buffers(self.dec);
+            av_packet_unref(self.pkt);
+        }
+        self.position_seconds = target;
+        self.seek_target = Some(target);
+        Ok(())
     }
     fn decode_one(&mut self) -> Result<Frame, String> {
         unsafe {
@@ -208,7 +305,12 @@ impl FileSource {
                 let r = av_read_frame(self.fmt, self.pkt);
                 if r == AVERROR_EOF_ {
                     // loop
-                    av_seek_frame(self.fmt, self.stream, 0, AVSEEK_FLAG_BACKWARD as i32);
+                    av_seek_frame(
+                        self.fmt,
+                        self.stream,
+                        self.start_timestamp,
+                        AVSEEK_FLAG_BACKWARD as i32,
+                    );
                     avcodec_flush_buffers(self.dec);
                     continue;
                 }
@@ -228,7 +330,23 @@ impl FileSource {
 }
 impl Source for FileSource {
     fn next(&mut self, _force: bool) -> Result<Option<SourceFrame>, String> {
-        let frame = self.decode_one()?;
+        if self.paused {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            return Ok(None);
+        }
+        let frame = loop {
+            let frame = self.decode_one()?;
+            if let Some(position) = self.frame_position(&frame) {
+                self.position_seconds = position.max(0.0);
+            }
+            if self
+                .seek_target
+                .is_none_or(|target| self.position_seconds >= target)
+            {
+                self.seek_target = None;
+                break frame;
+            }
+        };
         sleep_until_us(self.pacer.next_due());
         let t = mono_us();
         self.pacer.taken(t);
@@ -239,5 +357,28 @@ impl Source for FileSource {
     }
     fn refresh_hz(&self) -> Option<f64> {
         None
+    }
+    fn set_file_playback(
+        &mut self,
+        paused: Option<bool>,
+        seek_seconds: Option<f64>,
+    ) -> Result<(), String> {
+        if let Some(seconds) = seek_seconds {
+            if !seconds.is_finite() || seconds < 0.0 {
+                return Err("video seek position must be finite and non-negative".into());
+            }
+            self.seek(seconds)?;
+        }
+        if let Some(paused) = paused {
+            self.paused = paused;
+        }
+        Ok(())
+    }
+    fn file_playback_state(&self) -> Option<FilePlaybackState> {
+        Some(FilePlaybackState {
+            position_seconds: self.position_seconds,
+            duration_seconds: self.duration_seconds,
+            paused: self.paused,
+        })
     }
 }

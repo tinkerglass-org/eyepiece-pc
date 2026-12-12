@@ -12,4 +12,4 @@ pub mod source;
 
 pub use convert::{ConvertConfig, Converter, PackedAlpha, StereoProjection, Target};
 pub use encoder::{Codec, Encoder, EncoderConfig, Packet};
-pub use source::{CaptureSource, FileSource, Source, SourceFrame, TestSource};
+pub use source::{CaptureSource, FilePlaybackState, FileSource, Source, SourceFrame, TestSource};
