@@ -134,7 +134,7 @@ pub struct Args {
     /// projection of the SBS panorama input
     #[arg(long, default_value = "360", value_parser = ["180", "360"])]
     pub stereo_projection: String,
-    /// shared horizontal field of view, in degrees per eye (40..120)
+    /// shared horizontal field of view, in degrees per eye (40..140)
     #[arg(long, default_value_t = 100)]
     pub stereo_fov: u32,
     /// GFX1 picture-in-picture pane: WIDTHxHEIGHT+X+Y (live changes require a compatible bridge)
@@ -483,7 +483,7 @@ fn validate_numeric_options(a: &Args) -> Result<(), String> {
     if !a.stats_interval.is_finite() || !(0.1..=60.0).contains(&a.stats_interval) {
         return Err("--stats-interval must be 0.1..60".into());
     }
-    if !(40..=120).contains(&a.stereo_fov) {
+    if !(40..=140).contains(&a.stereo_fov) {
         return Err("--stereo-fov must be 40..140 degrees".into());
     }
     if a.duration.is_some_and(|duration| !duration.is_finite() || duration < 0.0) {
@@ -887,6 +887,20 @@ mod tests {
     fn numeric_options_reject_values_that_can_panic_or_spin() {
         let valid = Args::default();
         validate_numeric_options(&valid).unwrap();
+        for stereo_fov in [40, 140] {
+            validate_numeric_options(&Args {
+                stereo_fov,
+                ..valid.clone()
+            })
+            .unwrap();
+        }
+        for stereo_fov in [39, 141] {
+            assert!(validate_numeric_options(&Args {
+                stereo_fov,
+                ..valid.clone()
+            })
+            .is_err());
+        }
         for args in [
             Args { fps: 0, ..valid.clone() },
             Args { slices: 0, ..valid.clone() },

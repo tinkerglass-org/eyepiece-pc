@@ -408,7 +408,7 @@ message SetGogglesSetting {
 
 // Control the active Video File source from the PC panel.
 message FilePlayback {
-  bool paused = 1;
+  optional bool paused = 1;
   optional double seek_seconds = 2;
 }
 

@@ -445,7 +445,7 @@ impl Converter {
         let dt = now.duration_since(previous_time).as_secs_f32().clamp(0.005, 0.1);
         let yaw_delta = wrap_degrees(yaw - self.stereo_input_pose.0);
         let pitch_delta = pitch - self.stereo_input_pose.1;
-        let roll_delta = roll - self.stereo_input_pose.2;
+        let roll_delta = wrap_degrees(roll - self.stereo_input_pose.2);
         self.stereo_input_pose = (yaw, pitch, roll);
 
         let derivative_alpha = smoothing_alpha(1.0, dt);
@@ -463,7 +463,10 @@ impl Converter {
             self.stereo_filtered_pose.0 + yaw_alpha * wrap_degrees(yaw - self.stereo_filtered_pose.0),
         );
         self.stereo_filtered_pose.1 += pitch_alpha * (pitch - self.stereo_filtered_pose.1);
-        self.stereo_filtered_pose.2 += roll_alpha * (roll - self.stereo_filtered_pose.2);
+        self.stereo_filtered_pose.2 = wrap_degrees(
+            self.stereo_filtered_pose.2
+                + roll_alpha * wrap_degrees(roll - self.stereo_filtered_pose.2),
+        );
 
         const PREDICT_SECONDS: f32 = 0.015;
         let predicted_yaw = wrap_degrees(self.stereo_filtered_pose.0 + self.stereo_velocity.0 * PREDICT_SECONDS);
@@ -832,6 +835,7 @@ mod tests {
         converter.set_stereo_pose(0.0, 0.0, -179.0).unwrap();
 
         assert!((-180.0..180.0).contains(&converter.stereo_pose.2));
+        assert!(wrap_degrees(converter.stereo_pose.2 - 179.0).abs() < 5.0);
     }
 
     #[test]

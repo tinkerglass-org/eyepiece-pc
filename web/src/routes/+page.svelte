@@ -466,9 +466,9 @@
       {trackingOn}
       {running}
       onFilePlayback={(paused, seekSeconds) =>
-        void send({
+        send({
           filePlayback: {
-            paused,
+            ...(paused === undefined ? {} : { paused }),
             ...(seekSeconds === undefined ? {} : { seekSeconds }),
           },
         })}

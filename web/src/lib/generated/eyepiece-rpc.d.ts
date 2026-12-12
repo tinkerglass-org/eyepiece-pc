@@ -4013,7 +4013,7 @@ export namespace eyepiece {
                 constructor(properties?: eyepiece.rpc.v1.IFilePlayback);
 
                 /** FilePlayback paused. */
-                public paused: boolean;
+                public paused?: (boolean|null);
 
                 /** FilePlayback seekSeconds. */
                 public seekSeconds?: (number|null);

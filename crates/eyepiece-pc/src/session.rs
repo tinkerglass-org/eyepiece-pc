@@ -111,7 +111,7 @@ pub struct Control {
 }
 
 pub(crate) struct FilePlaybackUpdate {
-    pub paused: bool,
+    pub paused: Option<bool>,
     pub seek_seconds: Option<f64>,
 }
 
@@ -548,6 +548,12 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                                 if let Some(pane) = pane {
                                     candidate_cfg.pane = Some(pane);
                                 }
+                                if candidate_cfg.stereo_projection.is_some()
+                                    && (!matches!(candidate_cfg.source, SourceKind::File { .. })
+                                        || candidate_cfg.pane.is_some())
+                                {
+                                    return Err("head-tracked stereo requires video, a file source, and no GFX1 pane".into());
+                                }
                                 let size_changed = candidate_cfg.frame_size() != capture_cfg.frame_size();
                                 let reopen_source = source_changed || (size_changed && matches!(candidate_cfg.source, SourceKind::Test { .. }));
                                 #[cfg(target_os = "macos")]
@@ -565,6 +571,14 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                                     new_convert_cfg.packed_alpha = Some(alpha);
                                 }
                                 let mut new_conv = Converter::new(new_convert_cfg.clone(), conv_fps);
+                                if new_convert_cfg.stereo_projection.is_some() {
+                                    let pose = link_for_view.lock().unwrap().as_ref().and_then(|l| {
+                                        l.shared.last_pose.lock().unwrap().map(|p| (p.yaw, p.pitch, p.roll))
+                                    });
+                                    if let Some((yaw, pitch, roll)) = pose {
+                                        new_conv.set_stereo_pose(yaw, pitch, roll)?;
+                                    }
+                                }
                                 let source = new_source.as_mut().unwrap_or(&mut src);
                                 let sf = source.next(true)?.ok_or("updated source produced no frame")?;
                                 let t_conv = mono_us();
@@ -605,7 +619,7 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                         }
                         if let Some(update) = ctl.file_playback.lock().unwrap().take() {
                             if src.file_playback_state().is_some() {
-                                if let Err(error) = src.set_file_playback(Some(update.paused), update.seek_seconds) {
+                                if let Err(error) = src.set_file_playback(update.paused, update.seek_seconds) {
                                     log_file_playback(format!("video file control failed: {error}"));
                                 }
                             } else {

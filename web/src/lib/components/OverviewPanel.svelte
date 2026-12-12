@@ -35,7 +35,7 @@
     previewHasAlpha: boolean;
     filePlayback: eyepiece.rpc.v1.IFilePlaybackState | undefined;
     filePlaybackEnabled: boolean;
-    onFilePlayback: (paused: boolean, seekSeconds?: number) => void;
+    onFilePlayback: (paused?: boolean, seekSeconds?: number) => Promise<boolean>;
     pose: Pose | null;
     latest: Metrics;
     schema: Schema | undefined;
@@ -51,6 +51,24 @@
   } = $props();
   let seeking = $state(false);
   let seekPosition = $state(0);
+  let requestedPaused = $state<boolean | undefined>(undefined);
+  let playbackPauseRequest = 0;
+
+  $effect(() => {
+    const reportedPaused = filePlayback?.paused;
+    if (reportedPaused !== undefined && reportedPaused === requestedPaused) {
+      requestedPaused = undefined;
+    }
+  });
+
+  async function controlPlayback(paused?: boolean, seekSeconds?: number) {
+    const requestId = paused === undefined ? undefined : ++playbackPauseRequest;
+    if (paused !== undefined) requestedPaused = paused;
+    const accepted = await onFilePlayback(paused, seekSeconds);
+    if (!accepted && requestId === playbackPauseRequest) {
+      requestedPaused = undefined;
+    }
+  }
 
   const headTrackingSetting = $derived(findSetting(schema, "head_tracking"));
   const paneSetting = $derived(findSetting(schema, "pane"));
@@ -92,7 +110,7 @@
       />
     </div>
     {#if filePlaybackEnabled && filePlayback}
-      {@const paused = filePlayback.paused ?? false}
+      {@const paused = requestedPaused ?? (filePlayback.paused ?? false)}
       {@const position = filePlayback.positionSeconds ?? 0}
       {@const duration = filePlayback.durationSeconds ?? 0}
       <div class="file-playback" aria-label="Video File playback controls">
@@ -100,7 +118,7 @@
           class="icon-button"
           aria-label={paused ? "Play Video File" : "Pause Video File"}
           title={paused ? "Play" : "Pause"}
-          onclick={() => onFilePlayback(!paused)}
+          onclick={() => void controlPlayback(!paused)}
         ><Icon name={paused ? "play" : "pause"} /></button>
         <label class="file-progress">
           <span class="sr-only">Video position</span>
@@ -119,7 +137,7 @@
             onchange={(event) => {
               const target = Number(event.currentTarget.value);
               seeking = false;
-              onFilePlayback(paused, target);
+              void controlPlayback(requestedPaused, target);
             }}
           />
         </label>

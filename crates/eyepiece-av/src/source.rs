@@ -294,18 +294,17 @@ impl FileSource {
             avcodec_flush_buffers(self.dec);
             av_packet_unref(self.pkt);
         }
-        self.position_seconds = target;
         self.seek_target = Some(target);
         self.last_frame = None;
         Ok(())
     }
-    fn decode_one(&mut self) -> Result<Frame, String> {
+    fn decode_one(&mut self) -> Result<Option<Frame>, String> {
         unsafe {
             let f = Frame::alloc();
             loop {
                 let r = avcodec_receive_frame(self.dec, f.0);
                 if r >= 0 {
-                    return Ok(f);
+                    return Ok(Some(f));
                 }
                 if r != EAGAIN_ && r != AVERROR_EOF_ {
                     check(r, "decode")?;
@@ -316,6 +315,10 @@ impl FileSource {
                 let r = av_read_frame(self.fmt, self.pkt);
                 if r == AVERROR_EOF_ {
                     // loop
+                    if self.seek_target.is_some() {
+                        avcodec_flush_buffers(self.dec);
+                        return Ok(None);
+                    }
                     av_seek_frame(
                         self.fmt,
                         self.stream,
@@ -352,7 +355,16 @@ impl Source for FileSource {
         }
 
         let frame = loop {
-            let frame = self.decode_one()?;
+            let Some(frame) = self.decode_one()? else {
+                self.seek_target = None;
+                let Some(last_frame) = &self.last_frame else {
+                    return Ok(None);
+                };
+                if let Some(position) = self.frame_position(last_frame) {
+                    self.position_seconds = position.max(0.0);
+                }
+                break Self::clone_frame(last_frame)?;
+            };
             if let Some(position) = self.frame_position(&frame) {
                 self.position_seconds = position.max(0.0);
             }
@@ -363,6 +375,7 @@ impl Source for FileSource {
                 self.seek_target = None;
                 break frame;
             }
+            self.last_frame = Some(Self::clone_frame(&frame)?);
         };
         self.last_frame = Some(Self::clone_frame(&frame)?);
         sleep_until_us(self.pacer.next_due());
@@ -381,14 +394,14 @@ impl Source for FileSource {
         paused: Option<bool>,
         seek_seconds: Option<f64>,
     ) -> Result<(), String> {
-        if let Some(seconds) = seek_seconds {
-            if !seconds.is_finite() || seconds < 0.0 {
-                return Err("video seek position must be finite and non-negative".into());
-            }
-            self.seek(seconds)?;
+        if seek_seconds.is_some_and(|seconds| !seconds.is_finite() || seconds < 0.0) {
+            return Err("video seek position must be finite and non-negative".into());
         }
         if let Some(paused) = paused {
             self.paused = paused;
+        }
+        if let Some(seconds) = seek_seconds {
+            self.seek(seconds)?;
         }
         Ok(())
     }

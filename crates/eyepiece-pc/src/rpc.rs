@@ -1287,10 +1287,12 @@ fn run_worker(
                             }
                             if let Some(s) = &mut session {
                                 let old_tracking =
-                                    old.head_tracking || old.no_video || old.print_pose;
+                                    old.head_tracking || old.no_video || old.print_pose
+                                        || s.args.head_tracked_stereo;
                                 let new_tracking = saved.args.head_tracking
                                     || saved.args.no_video
-                                    || saved.args.print_pose;
+                                    || saved.args.print_pose
+                                    || s.args.head_tracked_stereo;
                                 if old_tracking != new_tracking {
                                     s.control.set_head_tracking(new_tracking);
                                     s.args.head_tracking = new_tracking;
@@ -1398,7 +1400,9 @@ fn run_worker(
                                     .and_then(|update| update.seek_seconds)
                             });
                             *pending = Some(FilePlaybackUpdate {
-                                paused: playback.paused,
+                                paused: playback
+                                    .paused
+                                    .or_else(|| pending.as_ref().and_then(|update| update.paused)),
                                 seek_seconds,
                             });
                         }
@@ -1868,7 +1872,7 @@ mod tests {
         let request = Request {
             id: "seek".into(),
             command: Some(request::Command::FilePlayback(wire::FilePlayback {
-                paused: true,
+                paused: Some(true),
                 seek_seconds: Some(12.5),
             })),
         };
@@ -1878,7 +1882,34 @@ mod tests {
         let Some(request::Command::FilePlayback(playback)) = decoded.command else {
             panic!("expected file playback request");
         };
-        assert!(playback.paused);
+        assert_eq!(playback.paused, Some(true));
+        assert_eq!(playback.seek_seconds, Some(12.5));
+
+        let resume = Request {
+            id: "resume".into(),
+            command: Some(request::Command::FilePlayback(wire::FilePlayback {
+                paused: Some(false),
+                seek_seconds: None,
+            })),
+        };
+        let decoded = decode_request(&request_envelope(resume).encode_to_vec()).unwrap();
+        let Some(request::Command::FilePlayback(playback)) = decoded.command else {
+            panic!("expected resume file playback request");
+        };
+        assert_eq!(playback.paused, Some(false));
+
+        let seek_only = Request {
+            id: "seek-only".into(),
+            command: Some(request::Command::FilePlayback(wire::FilePlayback {
+                paused: None,
+                seek_seconds: Some(12.5),
+            })),
+        };
+        let decoded = decode_request(&request_envelope(seek_only).encode_to_vec()).unwrap();
+        let Some(request::Command::FilePlayback(playback)) = decoded.command else {
+            panic!("expected seek-only file playback request");
+        };
+        assert_eq!(playback.paused, None);
         assert_eq!(playback.seek_seconds, Some(12.5));
     }
 

@@ -11559,11 +11559,11 @@ export const eyepiece = $root.eyepiece = (() => {
 
                 /**
                  * FilePlayback paused.
-                 * @member {boolean} paused
+                 * @member {boolean|null|undefined} paused
                  * @memberof eyepiece.rpc.v1.FilePlayback
                  * @instance
                  */
-                FilePlayback.prototype.paused = false;
+                FilePlayback.prototype.paused = null;
 
                 /**
                  * FilePlayback seekSeconds.
@@ -11575,6 +11575,12 @@ export const eyepiece = $root.eyepiece = (() => {
 
                 // OneOf field names bound to virtual getters and setters
                 let $oneOfFields;
+
+                // Virtual OneOf for proto3 optional field
+                Object.defineProperty(FilePlayback.prototype, "_paused", {
+                    get: $util.oneOfGetter($oneOfFields = ["paused"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
 
                 // Virtual OneOf for proto3 optional field
                 Object.defineProperty(FilePlayback.prototype, "_seekSeconds", {
@@ -11717,9 +11723,11 @@ export const eyepiece = $root.eyepiece = (() => {
                     if (long > $util.recursionLimit)
                         return "maximum nesting depth exceeded";
                     let properties = {};
-                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused"))
+                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused")) {
+                        properties._paused = 1;
                         if (typeof message.paused !== "boolean")
                             return "paused: boolean expected";
+                    }
                     if (message.seekSeconds != null && Object.hasOwnProperty.call(message, "seekSeconds")) {
                         properties._seekSeconds = 1;
                         if (typeof message.seekSeconds !== "number")
@@ -11770,10 +11778,11 @@ export const eyepiece = $root.eyepiece = (() => {
                     if (q > $util.recursionLimit)
                         throw Error("max depth exceeded");
                     let object = {};
-                    if (options.defaults)
-                        object.paused = false;
-                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused"))
+                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused")) {
                         object.paused = message.paused;
+                        if (options.oneofs)
+                            object._paused = "paused";
+                    }
                     if (message.seekSeconds != null && Object.hasOwnProperty.call(message, "seekSeconds")) {
                         object.seekSeconds = options.json && !isFinite(message.seekSeconds) ? String(message.seekSeconds) : message.seekSeconds;
                         if (options.oneofs)
