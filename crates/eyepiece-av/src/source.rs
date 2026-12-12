@@ -184,6 +184,7 @@ pub struct FileSource {
     position_seconds: f64,
     paused: bool,
     seek_target: Option<f64>,
+    decoder_draining: bool,
     last_frame: Option<Frame>,
 }
 unsafe impl Send for FileSource {}
@@ -249,6 +250,7 @@ impl FileSource {
                 position_seconds: 0.0,
                 paused: false,
                 seek_target: None,
+                decoder_draining: false,
                 last_frame: None,
             })
         }
@@ -294,6 +296,7 @@ impl FileSource {
             avcodec_flush_buffers(self.dec);
             av_packet_unref(self.pkt);
         }
+        self.decoder_draining = false;
         self.seek_target = Some(target);
         self.last_frame = None;
         Ok(())
@@ -310,14 +313,35 @@ impl FileSource {
                     check(r, "decode")?;
                 }
                 if r == AVERROR_EOF_ {
+                    if self.decoder_draining {
+                        avcodec_flush_buffers(self.dec);
+                        self.decoder_draining = false;
+                        if self.seek_target.is_some() {
+                            return Ok(None);
+                        }
+                        av_seek_frame(
+                            self.fmt,
+                            self.stream,
+                            self.start_timestamp,
+                            AVSEEK_FLAG_BACKWARD as i32,
+                        );
+                        avcodec_flush_buffers(self.dec);
+                        continue;
+                    }
                     avcodec_flush_buffers(self.dec);
+                }
+                if self.decoder_draining {
+                    return Err("video decoder requested input while draining".into());
                 }
                 let r = av_read_frame(self.fmt, self.pkt);
                 if r == AVERROR_EOF_ {
-                    // loop
                     if self.seek_target.is_some() {
-                        avcodec_flush_buffers(self.dec);
-                        return Ok(None);
+                        check(
+                            avcodec_send_packet(self.dec, ptr::null()),
+                            "drain video decoder",
+                        )?;
+                        self.decoder_draining = true;
+                        continue;
                     }
                     av_seek_frame(
                         self.fmt,
@@ -326,6 +350,7 @@ impl FileSource {
                         AVSEEK_FLAG_BACKWARD as i32,
                     );
                     avcodec_flush_buffers(self.dec);
+                    self.decoder_draining = false;
                     continue;
                 }
                 check(r, "read")?;
@@ -441,6 +466,7 @@ mod tests {
             position_seconds: 0.5,
             paused: true,
             seek_target: None,
+            decoder_draining: false,
             last_frame: Some(frame),
         };
 

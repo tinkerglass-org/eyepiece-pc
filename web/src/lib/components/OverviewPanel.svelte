@@ -55,6 +55,11 @@
   let playbackPauseRequest = 0;
 
   $effect(() => {
+    if (!filePlaybackEnabled || !filePlayback) {
+      requestedPaused = undefined;
+      playbackPauseRequest++;
+      return;
+    }
     const reportedPaused = filePlayback?.paused;
     if (reportedPaused !== undefined && reportedPaused === requestedPaused) {
       requestedPaused = undefined;
