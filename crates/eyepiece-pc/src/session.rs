@@ -13,7 +13,7 @@ use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use eyepiece_av::encoder;
-use eyepiece_av::{ConvertConfig, Converter, Encoder, EncoderConfig, Packet, PackedAlpha, Source};
+use eyepiece_av::{ConvertConfig, Converter, Encoder, EncoderConfig, Packet, PackedAlpha, Source, StereoProjection};
 use eyepiece_capture::SyncMode;
 use eyepiece_link::clock::mono_us;
 use eyepiece_link::proto;
@@ -73,6 +73,9 @@ pub struct Config {
     pub duration_s: Option<f64>,
     /// side-by-side stereo (2560x720, the goggles' 3D mode) instead of 1920x1080 mono
     pub stereo: bool,
+    /// Reproject a panoramic SBS file and steer both views from the goggles' pose.
+    pub stereo_projection: Option<StereoProjection>,
+    pub stereo_fov_deg: u32,
     pub pane: Option<PaneConfig>,
     pub gui_opacity: u8,
     pub pane_opacity: u8,
@@ -351,6 +354,11 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
     if cfg.pane_opacity != 100 && (!cfg.video || cfg.pane.is_none()) {
         return Err("pane opacity requires GFX1 video output".into());
     }
+    if cfg.stereo_projection.is_some()
+        && (!cfg.stereo || !cfg.video || cfg.pane.is_some() || !matches!(cfg.source, SourceKind::File { .. }))
+    {
+        return Err("head-tracked stereo requires video, a file source, and no GFX1 pane".into());
+    }
     if let Some(pane) = cfg.pane {
         if cfg.stereo || !cfg.video || (pane.pane.format == proto::PaneFormat::Bgra && cfg.vf.is_some())
             || !matches!(pane.pane.format, proto::PaneFormat::Bgra | proto::PaneFormat::OpaqueBgra)
@@ -475,6 +483,8 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
         vaapi_device: cfg.enc.vaapi_device.clone(),
         gpu_scale_cpu_input: cfg.gpu_scale_cpu_input,
         extra_vf: cfg.vf.clone(),
+        stereo_projection: cfg.stereo_projection,
+        stereo_fov_deg: cfg.stereo_fov_deg,
         scale_mode: cfg.scale_mode.clone(),
         packed_alpha: cfg.pane.filter(|p| p.pane.format == proto::PaneFormat::Bgra).map(|p| p.alpha),
     };
@@ -486,6 +496,7 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
     let slot = Arc::new(Slot::default());
     let need_idr = Arc::new(AtomicBool::new(true));
     let conv_fps = cfg.enc.fps;
+    let link_for_view = link.clone();
     let stage_a = src.take().map(|mut src| {
         let slot = slot.clone();
         let ctl = ctl.clone();
@@ -578,6 +589,14 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                         let Some(sf) = src.next(need_idr.load(Ordering::Relaxed))? else { continue };
                         pc_stats.lock().unwrap().captured += 1;
                         let t_conv = mono_us();
+                        if convert_cfg.stereo_projection.is_some() {
+                            let pose = link_for_view.lock().unwrap().as_ref().and_then(|l| {
+                                l.shared.last_pose.lock().unwrap().map(|p| (p.yaw, p.pitch, p.roll))
+                            });
+                            if let Some((yaw, pitch, roll)) = pose {
+                                conv.set_stereo_pose(yaw, pitch, roll)?;
+                            }
+                        }
                         let Some(frame) = conv.convert(sf.frame)? else { continue };
                         if !described {
                             log(format!("convert: {}", conv.description));

@@ -9,6 +9,7 @@
 
 use crate::ffi::*;
 use std::ptr;
+use std::time::Instant;
 
 /// swscale slice threads for the CPU path: 2560×720 BGRx→NV12 (bicubic) takes ≈9.5 ms on one
 /// thread and ≈3.2 ms on four (FFmpeg 9, 16-core laptop); more threads gain little and would
@@ -40,6 +41,12 @@ pub enum PackedAlpha {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StereoProjection {
+    Equirectangular,
+    HalfEquirectangular,
+}
+
 #[derive(Debug, Clone)]
 pub struct ConvertConfig {
     pub width: u32,
@@ -53,6 +60,10 @@ pub struct ConvertConfig {
     pub gpu_scale_cpu_input: bool,
     /// extra filters appended before the output format (advanced, `--vf`)
     pub extra_vf: Option<String>,
+    /// Reproject a side-by-side 180/360 panorama into head-steered flat stereo views.
+    pub stereo_projection: Option<StereoProjection>,
+    /// Shared horizontal field of view, in degrees per eye.
+    pub stereo_fov_deg: u32,
     /// scale_vaapi mode: hq (default) | fast | nl_anamorphic | default
     pub scale_mode: String,
     /// Packed output width is twice the pane width. CPU frames only.
@@ -63,6 +74,7 @@ struct Graph {
     graph: *mut AVFilterGraph,
     src: *mut AVFilterContext,
     sink: *mut AVFilterContext,
+    stereo_filter: *mut AVFilterContext,
     key: (i32, i32, i32, usize),
 }
 impl Drop for Graph {
@@ -80,6 +92,11 @@ pub struct Converter {
     /// use FFmpeg's hwdownload filter instead of map + uncached-memory copy
     filter_download: bool,
     dl: Option<Download>,
+    stereo_pose: (f32, f32, f32),
+    stereo_filtered_pose: (f32, f32, f32),
+    stereo_input_pose: (f32, f32, f32),
+    stereo_velocity: (f32, f32, f32),
+    stereo_pose_time: Option<Instant>,
 }
 unsafe impl Send for Converter {}
 
@@ -103,6 +120,11 @@ impl Converter {
             description: String::new(),
             filter_download,
             dl: None,
+            stereo_pose: (0.0, 0.0, 0.0),
+            stereo_filtered_pose: (0.0, 0.0, 0.0),
+            stereo_input_pose: (0.0, 0.0, 0.0),
+            stereo_velocity: (0.0, 0.0, 0.0),
+            stereo_pose_time: None,
         }
     }
 
@@ -239,7 +261,23 @@ impl Converter {
         let (w, h, fmt) = (f.width(), f.height(), f.format());
         let hw_in = unsafe { (*f.0).hw_frames_ctx };
         let is_drm = fmt == AVPixelFormat::AV_PIX_FMT_DRM_PRIME as i32;
-        let chain = if let Some(alpha) = self.cfg.packed_alpha {
+        let chain = if let Some(projection) = self.cfg.stereo_projection {
+            if !hw_in.is_null() || is_drm {
+                return Err("head-tracked stereo panorama requires software-decoded file frames".into());
+            }
+            let input = match projection {
+                StereoProjection::Equirectangular => "equirect",
+                StereoProjection::HalfEquirectangular => "hequirect",
+            };
+            let w = self.cfg.width / 2;
+            let h = self.cfg.height;
+            if !(40..=140).contains(&self.cfg.stereo_fov_deg) { return Err("stereo FOV must be between 40 and 140 degrees".into()); }
+            let h_fov = self.cfg.stereo_fov_deg as f32;
+            let v_fov = 2.0 * ((h_fov.to_radians() / 2.0).tan() * h as f32 / w as f32).atan().to_degrees();
+            let (yaw, pitch, roll) = self.stereo_pose;
+            let view = format!("v360@headview=input={input}:output=flat:in_stereo=sbs:out_stereo=sbs:w={w}:h={h}:h_fov={h_fov}:v_fov={v_fov}:yaw={yaw}:pitch={pitch}:roll={roll}:reset_rot=1:interp=linear");
+            format!("{view},{}", self.cpu_chain())
+        } else if let Some(alpha) = self.cfg.packed_alpha {
             if !hw_in.is_null() || is_drm {
                 return Err("packed alpha requires CPU capture; hardware surfaces may have lost alpha".into());
             }
@@ -278,9 +316,17 @@ impl Converter {
                 graph,
                 src: ptr::null_mut(),
                 sink: ptr::null_mut(),
+                stereo_filter: ptr::null_mut(),
                 key: (w, h, fmt, hw_key(f)),
             };
-            (*graph).nb_threads = 4;
+            // v360 rebuilds its per-pixel remap when the tracked pose changes.
+            (*graph).nb_threads = if self.cfg.stereo_projection.is_some() {
+                std::thread::available_parallelism()
+                    .map(|n| n.get().clamp(4, 8) as i32)
+                    .unwrap_or(4)
+            } else {
+                4
+            };
             // buffersrc: parameters (incl. the hw frames context) before init
             g.src = avfilter_graph_alloc_filter(
                 graph,
@@ -338,8 +384,23 @@ impl Converter {
                         }
                     }
                 }
+                if self.cfg.stereo_projection.is_some() {
+                    let filter = avfilter_get_by_name(cstr("v360").as_ptr());
+                    for i in 0..(*graph).nb_filters as usize {
+                        let candidate = *(*graph).filters.add(i);
+                        if (*candidate).filter == filter {
+                            g.stereo_filter = candidate;
+                            break;
+                        }
+                    }
+                    if g.stereo_filter.is_null() {
+                        r = averror(libc::EINVAL);
+                    }
+                }
                 // returns the chain's open input/output pads: link them to src/sink
-                r = avfilter_graph_segment_apply(seg, 0, &mut inputs, &mut outputs);
+                if r >= 0 {
+                    r = avfilter_graph_segment_apply(seg, 0, &mut inputs, &mut outputs);
+                }
                 if r >= 0 && (inputs.is_null() || outputs.is_null()) {
                     r = averror(libc::EINVAL);
                 }
@@ -361,6 +422,98 @@ impl Converter {
             self.description = format!("{w}x{h} {} → {chain}", pix_fmt_name(fmt));
             Ok(g)
         }
+    }
+
+    /// Steer both panoramic eyes with the latest goggles pose.
+    pub fn set_stereo_pose(&mut self, yaw: f32, pitch: f32, roll: f32) -> Result<(), String> {
+        if self.cfg.stereo_projection.is_none() {
+            return Ok(());
+        }
+        if !yaw.is_finite() || !pitch.is_finite() || !roll.is_finite() {
+            return Ok(());
+        }
+        let yaw = (yaw + 180.0).rem_euclid(360.0) - 180.0;
+        let pitch = pitch.clamp(-90.0, 90.0);
+        let roll = roll.clamp(-180.0, 180.0);
+        let now = Instant::now();
+        let Some(previous_time) = self.stereo_pose_time.replace(now) else {
+            self.stereo_input_pose = (yaw, pitch, roll);
+            self.stereo_filtered_pose = (yaw, pitch, roll);
+            self.stereo_pose = (yaw, pitch, roll);
+            return self.apply_stereo_pose();
+        };
+        let dt = now.duration_since(previous_time).as_secs_f32().clamp(0.005, 0.1);
+        let yaw_delta = wrap_degrees(yaw - self.stereo_input_pose.0);
+        let pitch_delta = pitch - self.stereo_input_pose.1;
+        let roll_delta = roll - self.stereo_input_pose.2;
+        self.stereo_input_pose = (yaw, pitch, roll);
+
+        let derivative_alpha = smoothing_alpha(1.0, dt);
+        self.stereo_velocity.0 += derivative_alpha * (yaw_delta / dt - self.stereo_velocity.0);
+        self.stereo_velocity.1 += derivative_alpha * (pitch_delta / dt - self.stereo_velocity.1);
+        self.stereo_velocity.2 += derivative_alpha * (roll_delta / dt - self.stereo_velocity.2);
+
+        let yaw_cutoff = 4.0 + 0.05 * self.stereo_velocity.0.abs();
+        let pitch_cutoff = 4.0 + 0.05 * self.stereo_velocity.1.abs();
+        let roll_cutoff = 4.0 + 0.05 * self.stereo_velocity.2.abs();
+        let yaw_alpha = smoothing_alpha(yaw_cutoff, dt);
+        let pitch_alpha = smoothing_alpha(pitch_cutoff, dt);
+        let roll_alpha = smoothing_alpha(roll_cutoff, dt);
+        self.stereo_filtered_pose.0 = wrap_degrees(
+            self.stereo_filtered_pose.0 + yaw_alpha * wrap_degrees(yaw - self.stereo_filtered_pose.0),
+        );
+        self.stereo_filtered_pose.1 += pitch_alpha * (pitch - self.stereo_filtered_pose.1);
+        self.stereo_filtered_pose.2 += roll_alpha * (roll - self.stereo_filtered_pose.2);
+
+        const PREDICT_SECONDS: f32 = 0.015;
+        let predicted_yaw = wrap_degrees(self.stereo_filtered_pose.0 + self.stereo_velocity.0 * PREDICT_SECONDS);
+        let predicted_pitch = (self.stereo_filtered_pose.1 + self.stereo_velocity.1 * PREDICT_SECONDS).clamp(-90.0, 90.0);
+        let predicted_roll = self.stereo_filtered_pose.2 + self.stereo_velocity.2 * PREDICT_SECONDS;
+        if wrap_degrees(predicted_yaw - self.stereo_pose.0).abs() < 0.25
+            && (predicted_pitch - self.stereo_pose.1).abs() < 0.25
+            && (predicted_roll - self.stereo_pose.2).abs() < 0.25
+        {
+            return Ok(());
+        }
+        self.stereo_pose = (predicted_yaw, predicted_pitch, predicted_roll);
+        self.apply_stereo_pose()
+    }
+
+    fn apply_stereo_pose(&self) -> Result<(), String> {
+        let Some(graph) = &self.graph else { return Ok(()) };
+        let yaw = self.stereo_pose.0.to_string();
+        let pitch = self.stereo_pose.1.to_string();
+        let roll = self.stereo_pose.2.to_string();
+        let filter = graph.stereo_filter;
+        if filter.is_null() {
+            return Err("v360 filter context is unavailable".into());
+        }
+        unsafe {
+            check(
+                av_opt_set(filter as *mut _, cstr("yaw").as_ptr(), cstr(&yaw).as_ptr(), AV_OPT_SEARCH_CHILDREN as i32),
+                "set v360 yaw",
+            )?;
+            check(
+                av_opt_set(filter as *mut _, cstr("pitch").as_ptr(), cstr(&pitch).as_ptr(), AV_OPT_SEARCH_CHILDREN as i32),
+                "set v360 pitch",
+            )?;
+            check(
+                av_opt_set(filter as *mut _, cstr("roll").as_ptr(), cstr(&roll).as_ptr(), AV_OPT_SEARCH_CHILDREN as i32),
+                "set v360 roll",
+            )?;
+            check(
+                avfilter_process_command(
+                    filter,
+                    cstr("yaw").as_ptr(),
+                    cstr(&yaw).as_ptr(),
+                    ptr::null_mut(),
+                    0,
+                    0,
+                ),
+                "update v360 projection",
+            )?;
+        }
+        Ok(())
     }
 
     /// Convert one frame (consumed). Returns the encoder-ready frame.
@@ -428,6 +581,15 @@ impl Converter {
             None => ptr::null_mut(),
         }
     }
+}
+
+fn wrap_degrees(value: f32) -> f32 {
+    (value + 180.0).rem_euclid(360.0) - 180.0
+}
+
+fn smoothing_alpha(cutoff: f32, dt: f32) -> f32 {
+    let tau = 1.0 / (2.0 * std::f32::consts::PI * cutoff);
+    1.0 / (1.0 + tau / dt)
 }
 
 /// VAAPI surface → system-memory NV12 (NVENC/x264/AMF/QSV input), letterboxed.
@@ -548,6 +710,8 @@ mod tests {
             vaapi_device: String::new(),
             gpu_scale_cpu_input: false,
             extra_vf: None,
+            stereo_projection: None,
+            stereo_fov_deg: 100,
             scale_mode: "hq".into(),
             packed_alpha: None,
         }
@@ -622,6 +786,36 @@ mod tests {
             );
         }
         frame
+    }
+
+    fn yuv420_sbs_frame() -> Frame {
+        let frame = Frame::alloc();
+        unsafe {
+            (*frame.0).width = 64;
+            (*frame.0).height = 32;
+            (*frame.0).format = AVPixelFormat::AV_PIX_FMT_YUV420P as i32;
+            check(av_frame_get_buffer(frame.0, 32), "allocate panorama frame").unwrap();
+            std::ptr::write_bytes((*frame.0).data[0], 96, (*frame.0).linesize[0] as usize * 32);
+            std::ptr::write_bytes((*frame.0).data[1], 128, (*frame.0).linesize[1] as usize * 16);
+            std::ptr::write_bytes((*frame.0).data[2], 128, (*frame.0).linesize[2] as usize * 16);
+        }
+        frame
+    }
+
+    #[test]
+    fn head_tracked_sbs_panorama_reprojects_and_accepts_pose_updates() {
+        let mut settings = config();
+        settings.width = 64;
+        settings.height = 32;
+        settings.target = Target::Nv12;
+        settings.stereo_projection = Some(StereoProjection::Equirectangular);
+        let mut converter = Converter::new(settings, 30);
+        let first = converter.convert(yuv420_sbs_frame()).unwrap().unwrap();
+        assert_eq!((first.width(), first.height()), (64, 32));
+
+        converter.set_stereo_pose(45.0, 12.0, 0.0).unwrap();
+        let steered = converter.convert(yuv420_sbs_frame()).unwrap().unwrap();
+        assert_eq!((steered.width(), steered.height()), (64, 32));
     }
 
     #[test]

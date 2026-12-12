@@ -310,6 +310,8 @@ impl Transcoder {
                         vaapi_device: self.cfg.vaapi_device.clone(),
                         gpu_scale_cpu_input: false,
                         extra_vf: None,
+                        stereo_projection: None,
+                        stereo_fov_deg: 100,
                         scale_mode: "hq".into(),
                         packed_alpha: None,
                     },

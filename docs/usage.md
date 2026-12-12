@@ -87,9 +87,17 @@ converter (debugging).
 
 `--stereo` streams side-by-side video to the goggles (2560x720, at most 60 fps). The bridge sends the two
 1280x720 eyes through VIDEO0 using the goggles' 3D display timing; this does not use GFX1. Stereo cannot be
-combined with GFX1 pane, opacity, or transparency output. A bridge started from the goggles' PC Display menu has already opened its mono
-waiting-screen decoder and does not offer stereo; start eyepiece-pc normally so it can deploy a stereo-capable
-bridge. `--stereo --no-connect` encodes side-by-side video without a goggles connection.
+combined with GFX1 pane, opacity, or transparency output. A bridge started from the goggles' PC Display menu
+has already opened its mono waiting-screen decoder and does not offer stereo; start eyepiece-pc normally so it
+can deploy a stereo-capable bridge. `--stereo --no-connect` encodes side-by-side video without a goggles
+connection.
+
+For panoramic video, `--head-tracked-stereo` reprojects both eyes into a view steered by the goggles' head
+tracking. It requires `--source file --input pano.mp4`; it implies `--stereo` and head tracking. Use
+`--stereo-projection 360` for SBS equirectangular video (the default), or `180` for SBS half-equirectangular
+video. `--stereo-fov 60` sets the shared horizontal FOV for both eyes (range 40–140 degrees); increase it to
+see more of the panorama. The setting applies after restarting the stream. This mode cannot be combined with
+GFX1 panes or transparency.
 
 ## See also
 

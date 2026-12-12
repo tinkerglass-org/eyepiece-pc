@@ -515,6 +515,7 @@ fn validate_args(args: &Args, schema: &Schema) -> Result<(), String> {
         validate_value(setting, &values[&setting.name])?;
     }
     cli::pane_config(args)?;
+    cli::stereo_projection_config(args)?;
     command_line(args, schema)?;
     Ok(())
 }

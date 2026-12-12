@@ -4,7 +4,7 @@
 
 use crate::session::{self, Config, Control, Events, PaneConfig, SourceKind};
 use clap::{parser::ValueSource, ArgMatches, CommandFactory, FromArgMatches, Parser};
-use eyepiece_av::{Codec, EncoderConfig, PackedAlpha};
+use eyepiece_av::{Codec, EncoderConfig, PackedAlpha, StereoProjection};
 use eyepiece_capture::SyncMode;
 use eyepiece_link::{LinkOptions, LinkTransport, LogFn};
 use eyepiece_link::proto::{Info, Pane, PaneFormat, EP_INFO_PANE_BGRA};
@@ -128,6 +128,15 @@ pub struct Args {
     /// stereo 3D side-by-side streaming (requires a stereo-capable bridge; incompatible with GFX1 output)
     #[arg(long)]
     pub stereo: bool,
+    /// reproject an SBS 180/360 panorama and steer the view with goggles head tracking
+    #[arg(long)]
+    pub head_tracked_stereo: bool,
+    /// projection of the SBS panorama input
+    #[arg(long, default_value = "360", value_parser = ["180", "360"])]
+    pub stereo_projection: String,
+    /// shared horizontal field of view, in degrees per eye (40..120)
+    #[arg(long, default_value_t = 100)]
+    pub stereo_fov: u32,
     /// GFX1 picture-in-picture pane: WIDTHxHEIGHT+X+Y (live changes require a compatible bridge)
     #[arg(long)]
     pub pane: Option<String>,
@@ -383,7 +392,7 @@ pub fn pane_config(a: &Args) -> Result<Option<PaneConfig>, String> {
         if source_alpha { PackedAlpha::Source } else { PackedAlpha::Opaque }
     };
     let transparent = source_alpha || a.color_key.is_some();
-    if a.stereo {
+    if a.stereo || a.head_tracked_stereo {
         if a.pane.is_some() || a.pane_opacity != 100 || transparent {
             return Err("stereo cannot be combined with GFX1 output or transparency".into());
         }
@@ -407,6 +416,23 @@ pub fn pane_config(a: &Args) -> Result<Option<PaneConfig>, String> {
                         flags: EP_INFO_PANE_BGRA | eyepiece_link::proto::EP_INFO_PANE_OPAQUE_BGRA, ..Info::default() }).map_err(str::to_string)?;
     pane.encoded_size().map_err(str::to_string)?;
     Ok(Some(PaneConfig { pane, alpha }))
+}
+
+pub fn stereo_projection_config(a: &Args) -> Result<Option<StereoProjection>, String> {
+    if !a.head_tracked_stereo {
+        return Ok(None);
+    }
+    if a.source != "file" || a.input.is_none() {
+        return Err("--head-tracked-stereo requires --source file and --input".into());
+    }
+    if a.no_video {
+        return Err("--head-tracked-stereo requires video output".into());
+    }
+    match a.stereo_projection.as_str() {
+        "360" => Ok(Some(StereoProjection::Equirectangular)),
+        "180" => Ok(Some(StereoProjection::HalfEquirectangular)),
+        _ => Err("--stereo-projection must be 180 or 360".into()),
+    }
 }
 
 #[allow(dead_code)]
@@ -456,6 +482,9 @@ fn validate_numeric_options(a: &Args) -> Result<(), String> {
     }
     if !a.stats_interval.is_finite() || !(0.1..=60.0).contains(&a.stats_interval) {
         return Err("--stats-interval must be 0.1..60".into());
+    }
+    if !(40..=120).contains(&a.stereo_fov) {
+        return Err("--stereo-fov must be 40..140 degrees".into());
     }
     if a.duration.is_some_and(|duration| !duration.is_finite() || duration < 0.0) {
         return Err("--duration must be a finite non-negative number".into());
@@ -653,6 +682,8 @@ pub fn prepare(a: &Args, log: &LogFn) -> Result<Option<Prepared>, String> {
         return Ok(None);
     }
     let codec: Codec = a.codec.parse()?;
+    let stereo_projection = stereo_projection_config(a)?;
+    let stereo = a.stereo || a.head_tracked_stereo;
     let pane = pane_config(a)?;
     let bitrate = parse_rate(&a.bitrate)?;
     let sync: SyncMode = a.sync.parse()?;
@@ -664,7 +695,7 @@ pub fn prepare(a: &Args, log: &LogFn) -> Result<Option<Prepared>, String> {
         opts.push((k.to_string(), v.to_string()));
     }
     // the 3D display timing refreshes at ~60 Hz
-    let fps = if a.stereo { a.fps.min(60) } else { a.fps };
+    let fps = if stereo { a.fps.min(60) } else { a.fps };
     if bitrate as f64 * a.vbv_frames / f64::from(fps) > f64::from(i32::MAX) {
         return Err("--bitrate and --vbv-frames exceed the encoder buffer limit".into());
     }
@@ -699,7 +730,7 @@ pub fn prepare(a: &Args, log: &LogFn) -> Result<Option<Prepared>, String> {
         connect_timeout: Duration::from_secs(15),
         opentrack: (!a.opentrack.is_empty()).then(|| a.opentrack.clone()),
         print_pose: a.print_pose,
-        head_tracking: a.head_tracking || a.no_video || a.print_pose,
+        head_tracking: a.head_tracking || a.head_tracked_stereo || a.no_video || a.print_pose,
     });
     let preview = match &a.preview {
         Some(p) => Some(parse_preview_position(p)?),
@@ -727,7 +758,9 @@ pub fn prepare(a: &Args, log: &LogFn) -> Result<Option<Prepared>, String> {
         stats_window: None,
         max_frames: a.frames,
         duration_s: a.duration,
-        stereo: a.stereo,
+        stereo,
+        stereo_projection,
+        stereo_fov_deg: a.stereo_fov,
         pane,
         gui_opacity: a.gui_opacity,
         pane_opacity: a.pane_opacity,
@@ -956,6 +989,23 @@ mod tests {
         assert_eq!(pane_config(&a).unwrap_err(), "stereo cannot be combined with GFX1 output or transparency");
         let a = Args { stereo: true, pane_opacity: 50, ..Args::default() };
         assert_eq!(pane_config(&a).unwrap_err(), "stereo cannot be combined with GFX1 output or transparency");
+    }
+
+    #[test]
+    fn head_tracked_stereo_requires_a_file_and_selects_projection() {
+        for (projection, expected) in [
+            ("360", StereoProjection::Equirectangular),
+            ("180", StereoProjection::HalfEquirectangular),
+        ] {
+            let args = Args::try_parse_from([
+                "eyepiece-pc", "--source", "file", "--input", "pano.mp4",
+                "--head-tracked-stereo", "--stereo-projection", projection,
+            ]).unwrap();
+            assert_eq!(stereo_projection_config(&args).unwrap(), Some(expected));
+            assert!(pane_config(&args).unwrap().is_none());
+        }
+        let args = Args::try_parse_from(["eyepiece-pc", "--head-tracked-stereo"]).unwrap();
+        assert!(stereo_projection_config(&args).is_err());
     }
 
     #[test]
