@@ -20,6 +20,7 @@ export type RpcCommand = Pick<
   | "setCommandLine"
   | "listKmsOutputs"
   | "setGogglesSetting"
+  | "filePlayback"
 >;
 
 export async function previewCommand(enabled: boolean, keyframesOnly = false): Promise<RpcCommand> {
@@ -223,9 +224,18 @@ export class RpcClient {
       if (validation) throw new Error(`Invalid RPC response: ${validation}`);
       if (
         !envelope.message ||
-        !["state", "error", "log", "pose", "metrics", "preview", "acknowledged", "kmsOutputs", "goggles"].includes(
-          envelope.message,
-        )
+        ![
+          "state",
+          "error",
+          "log",
+          "pose",
+          "metrics",
+          "preview",
+          "acknowledged",
+          "kmsOutputs",
+          "goggles",
+          "filePlaybackState",
+        ].includes(envelope.message)
       ) {
         throw new Error("Unexpected RPC response message");
       }

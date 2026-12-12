@@ -52,6 +52,7 @@
   let pinWindow = $state(defaultPreferences.pinWindow);
   let pins = $state.raw<Pin[]>(defaultPreferences.pins);
   let previewSample = $state.raw<eyepiece.rpc.v1.IPreview>();
+  let filePlayback = $state.raw<eyepiece.rpc.v1.IFilePlaybackState>();
   let previewSubscription = $state("");
   let previewSubscribing = $state(false);
   let kmsOutputs = $state.raw<string[]>([]);
@@ -88,6 +89,7 @@
     onConnecting: () => {
       previewSubscription = "";
       previewSample = undefined;
+      filePlayback = undefined;
       subscribedPreviewOn = false;
       subscribedKeyframesOnly = false;
     },
@@ -119,6 +121,7 @@
       }
       values = settingEdits.reconcile(propertyMap(response.state.properties));
       runningValues = propertyMap(response.state.runningProperties);
+      if (nextPhase !== "running" || runningValues.source !== "file") filePlayback = undefined;
       const nextCommand = response.state.commandLine ?? "";
       if (nextCommand !== commandLine) commandEdit = nextCommand;
       commandLine = nextCommand;
@@ -139,6 +142,8 @@
       kmsOutputs = response.kmsOutputs.outputs ?? [];
     } else if (response.goggles) {
       goggles = response.goggles;
+    } else if (response.filePlaybackState) {
+      filePlayback = response.filePlaybackState;
     } else if (response.error) {
       statusMessage = response.error.message ?? "RPC error";
     }
@@ -341,6 +346,9 @@
   const running = $derived(["starting", "running", "stopping"].includes(phase));
   const workerConnected = $derived(workerStatus === "connected");
   const trackingImplied = $derived(Boolean(values.no_video || values.print_pose));
+  const filePlaybackEnabled = $derived(
+    running && runningValues.source === "file" && !runningValues.no_video,
+  );
   const trackingOn = $derived(trackingEnabled(values));
   const previewHasAlpha = $derived(
     previewSample?.packedAlpha === true || runningValues.alpha === "source" || Boolean(runningValues.color_key),
@@ -448,6 +456,8 @@
       bind:preview
       {previewSample}
       {previewHasAlpha}
+      {filePlayback}
+      {filePlaybackEnabled}
       {pose}
       {latest}
       {schema}
@@ -455,6 +465,13 @@
       {trackingImplied}
       {trackingOn}
       {running}
+      onFilePlayback={(paused, seekSeconds) =>
+        send({
+          filePlayback: {
+            ...(paused === undefined ? {} : { paused }),
+            ...(seekSeconds === undefined ? {} : { seekSeconds }),
+          },
+        })}
       {changeSetting}
       {changeAlphaSettings}
       {send}

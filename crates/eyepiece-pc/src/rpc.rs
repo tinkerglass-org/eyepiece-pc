@@ -1,5 +1,5 @@
 use crate::cli::{self, Args};
-use crate::session::{CaptureUpdate, Control, Events, GuiUpdate};
+use crate::session::{CaptureUpdate, Control, Events, FilePlaybackUpdate, GuiUpdate};
 use clap::Parser;
 use eyepiece_av::encoder;
 use eyepiece_link::stats::Snapshot;
@@ -44,6 +44,7 @@ mod request {
         SetCommandLine(wire::SetCommandLine),
         ListKmsOutputs(wire::ListKmsOutputs),
         SetGogglesSetting(wire::SetGogglesSetting),
+        FilePlayback(wire::FilePlayback),
     }
 }
 
@@ -66,6 +67,7 @@ mod response {
         Preview(wire::Preview),
         KmsOutputs(wire::KmsOutputs),
         Goggles(wire::Goggles),
+        FilePlaybackState(wire::FilePlaybackState),
     }
 }
 
@@ -88,6 +90,7 @@ fn decode_request(data: &[u8]) -> Result<Request, String> {
         Message::SetCommandLine(value) => request::Command::SetCommandLine(value),
         Message::ListKmsOutputs(value) => request::Command::ListKmsOutputs(value),
         Message::SetGogglesSetting(value) => request::Command::SetGogglesSetting(value),
+        Message::FilePlayback(value) => request::Command::FilePlayback(value),
         _ => return Err("unexpected RPC request message".into()),
     };
     Ok(Request { id: envelope.id.unwrap_or_default(), command: Some(command) })
@@ -104,6 +107,7 @@ fn response_envelope(response: Response) -> Result<wire::Envelope, String> {
         response::Event::Preview(value) => Message::Preview(value),
         response::Event::KmsOutputs(value) => Message::KmsOutputs(value),
         response::Event::Goggles(value) => Message::Goggles(value),
+        response::Event::FilePlaybackState(value) => Message::FilePlaybackState(value),
     };
     Ok(wire::Envelope {
         id: (!response.id.is_empty()).then_some(response.id),
@@ -128,6 +132,7 @@ fn request_envelope(request: Request) -> wire::Envelope {
         request::Command::SetCommandLine(value) => Message::SetCommandLine(value),
         request::Command::ListKmsOutputs(value) => Message::ListKmsOutputs(value),
         request::Command::SetGogglesSetting(value) => Message::SetGogglesSetting(value),
+        request::Command::FilePlayback(value) => Message::FilePlayback(value),
     });
     wire::Envelope { id: Some(request.id), sender: None, recipient: None, message }
 }
@@ -515,6 +520,7 @@ fn validate_args(args: &Args, schema: &Schema) -> Result<(), String> {
         validate_value(setting, &values[&setting.name])?;
     }
     cli::pane_config(args)?;
+    cli::stereo_projection_config(args)?;
     command_line(args, schema)?;
     Ok(())
 }
@@ -794,6 +800,19 @@ fn spawn_session(
                     }
                 }),
             );
+            let out_file_playback = output.clone();
+            events.file_playback = Arc::new(move |state| {
+                let _ = out_file_playback.try_send(Response {
+                    id: String::new(),
+                    event: Some(response::Event::FilePlaybackState(
+                        wire::FilePlaybackState {
+                            position_seconds: state.position_seconds,
+                            duration_seconds: state.duration_seconds,
+                            paused: state.paused,
+                        },
+                    )),
+                });
+            });
             let out_link = output.clone();
             let in_link = input.clone();
             let ctl_link = ctl.clone();
@@ -1268,10 +1287,12 @@ fn run_worker(
                             }
                             if let Some(s) = &mut session {
                                 let old_tracking =
-                                    old.head_tracking || old.no_video || old.print_pose;
+                                    old.head_tracking || old.no_video || old.print_pose
+                                        || s.args.head_tracked_stereo;
                                 let new_tracking = saved.args.head_tracking
                                     || saved.args.no_video
-                                    || saved.args.print_pose;
+                                    || saved.args.print_pose
+                                    || s.args.head_tracked_stereo;
                                 if old_tracking != new_tracking {
                                     s.control.set_head_tracking(new_tracking);
                                     s.args.head_tracking = new_tracking;
@@ -1361,6 +1382,29 @@ fn run_worker(
                             event = Some(response::Event::KmsOutputs(wire::KmsOutputs {
                                 outputs: list_kms_outputs(&saved.args.kms_device)?,
                             }));
+                        }
+                        request::Command::FilePlayback(playback) => {
+                            let s = session.as_ref().ok_or("session is not running")?;
+                            if s.live_target.source != "file" {
+                                return Err("video file controls require the Video File source".into());
+                            }
+                            if let Some(seconds) = playback.seek_seconds {
+                                if !seconds.is_finite() || seconds < 0.0 {
+                                    return Err("video seek position must be finite and non-negative".into());
+                                }
+                            }
+                            let mut pending = s.control.file_playback.lock().unwrap();
+                            let seek_seconds = playback.seek_seconds.or_else(|| {
+                                pending
+                                    .as_ref()
+                                    .and_then(|update| update.seek_seconds)
+                            });
+                            *pending = Some(FilePlaybackUpdate {
+                                paused: playback
+                                    .paused
+                                    .or_else(|| pending.as_ref().and_then(|update| update.paused)),
+                                seek_seconds,
+                            });
                         }
                     }
                     Ok(())
@@ -1821,6 +1865,52 @@ mod tests {
         };
         assert_eq!(preview.access_unit.as_ptr(), data);
         assert_eq!(preview.access_unit, [1, 2, 3]);
+    }
+
+    #[test]
+    fn file_playback_request_roundtrips() {
+        let request = Request {
+            id: "seek".into(),
+            command: Some(request::Command::FilePlayback(wire::FilePlayback {
+                paused: Some(true),
+                seek_seconds: Some(12.5),
+            })),
+        };
+        let bytes = request_envelope(request).encode_to_vec();
+        let decoded = decode_request(&bytes).unwrap();
+        assert_eq!(decoded.id, "seek");
+        let Some(request::Command::FilePlayback(playback)) = decoded.command else {
+            panic!("expected file playback request");
+        };
+        assert_eq!(playback.paused, Some(true));
+        assert_eq!(playback.seek_seconds, Some(12.5));
+
+        let resume = Request {
+            id: "resume".into(),
+            command: Some(request::Command::FilePlayback(wire::FilePlayback {
+                paused: Some(false),
+                seek_seconds: None,
+            })),
+        };
+        let decoded = decode_request(&request_envelope(resume).encode_to_vec()).unwrap();
+        let Some(request::Command::FilePlayback(playback)) = decoded.command else {
+            panic!("expected resume file playback request");
+        };
+        assert_eq!(playback.paused, Some(false));
+
+        let seek_only = Request {
+            id: "seek-only".into(),
+            command: Some(request::Command::FilePlayback(wire::FilePlayback {
+                paused: None,
+                seek_seconds: Some(12.5),
+            })),
+        };
+        let decoded = decode_request(&request_envelope(seek_only).encode_to_vec()).unwrap();
+        let Some(request::Command::FilePlayback(playback)) = decoded.command else {
+            panic!("expected seek-only file playback request");
+        };
+        assert_eq!(playback.paused, None);
+        assert_eq!(playback.seek_seconds, Some(12.5));
     }
 
     #[test]

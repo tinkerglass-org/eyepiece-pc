@@ -154,6 +154,7 @@ export const eyepiece = $root.eyepiece = (() => {
                  * @property {eyepiece.rpc.v1.ISetCommandLine|null} [setCommandLine] Envelope setCommandLine
                  * @property {eyepiece.rpc.v1.IListKmsOutputs|null} [listKmsOutputs] Envelope listKmsOutputs
                  * @property {eyepiece.rpc.v1.ISetGogglesSetting|null} [setGogglesSetting] Envelope setGogglesSetting
+                 * @property {eyepiece.rpc.v1.IFilePlayback|null} [filePlayback] Envelope filePlayback
                  * @property {eyepiece.rpc.v1.IState|null} [state] Envelope state
                  * @property {eyepiece.rpc.v1.IError|null} [error] Envelope error
                  * @property {eyepiece.rpc.v1.ILog|null} [log] Envelope log
@@ -163,6 +164,7 @@ export const eyepiece = $root.eyepiece = (() => {
                  * @property {boolean|null} [acknowledged] Envelope acknowledged
                  * @property {eyepiece.rpc.v1.IKmsOutputs|null} [kmsOutputs] Envelope kmsOutputs
                  * @property {eyepiece.rpc.v1.IGoggles|null} [goggles] Envelope goggles
+                 * @property {eyepiece.rpc.v1.IFilePlaybackState|null} [filePlaybackState] Envelope filePlaybackState
                  * @property {eyepiece.rpc.v1.IVideo|null} [video] Envelope video
                  * @property {eyepiece.rpc.v1.IPing|null} [ping] Envelope ping
                  * @property {eyepiece.rpc.v1.IControl|null} [control] Envelope control
@@ -306,6 +308,14 @@ export const eyepiece = $root.eyepiece = (() => {
                 Envelope.prototype.setGogglesSetting = null;
 
                 /**
+                 * Envelope filePlayback.
+                 * @member {eyepiece.rpc.v1.IFilePlayback|null|undefined} filePlayback
+                 * @memberof eyepiece.rpc.v1.Envelope
+                 * @instance
+                 */
+                Envelope.prototype.filePlayback = null;
+
+                /**
                  * Envelope state.
                  * @member {eyepiece.rpc.v1.IState|null|undefined} state
                  * @memberof eyepiece.rpc.v1.Envelope
@@ -376,6 +386,14 @@ export const eyepiece = $root.eyepiece = (() => {
                  * @instance
                  */
                 Envelope.prototype.goggles = null;
+
+                /**
+                 * Envelope filePlaybackState.
+                 * @member {eyepiece.rpc.v1.IFilePlaybackState|null|undefined} filePlaybackState
+                 * @memberof eyepiece.rpc.v1.Envelope
+                 * @instance
+                 */
+                Envelope.prototype.filePlaybackState = null;
 
                 /**
                  * Envelope video.
@@ -504,12 +522,12 @@ export const eyepiece = $root.eyepiece = (() => {
 
                 /**
                  * Envelope message.
-                 * @member {"getState"|"setProperties"|"start"|"stop"|"restart"|"recenter"|"forceIdr"|"setPreview"|"setCommandLine"|"listKmsOutputs"|"setGogglesSetting"|"state"|"error"|"log"|"pose"|"metrics"|"preview"|"acknowledged"|"kmsOutputs"|"goggles"|"video"|"ping"|"control"|"guiAlpha"|"pong"|"frame"|"info"|"keyRequest"|"guiAlphaAck"|"paneAlpha"|"paneAlphaAck"|"configure"|"configureAck"|undefined} message
+                 * @member {"getState"|"setProperties"|"start"|"stop"|"restart"|"recenter"|"forceIdr"|"setPreview"|"setCommandLine"|"listKmsOutputs"|"setGogglesSetting"|"filePlayback"|"state"|"error"|"log"|"pose"|"metrics"|"preview"|"acknowledged"|"kmsOutputs"|"goggles"|"filePlaybackState"|"video"|"ping"|"control"|"guiAlpha"|"pong"|"frame"|"info"|"keyRequest"|"guiAlphaAck"|"paneAlpha"|"paneAlphaAck"|"configure"|"configureAck"|undefined} message
                  * @memberof eyepiece.rpc.v1.Envelope
                  * @instance
                  */
                 Object.defineProperty(Envelope.prototype, "message", {
-                    get: $util.oneOfGetter($oneOfFields = ["getState", "setProperties", "start", "stop", "restart", "recenter", "forceIdr", "setPreview", "setCommandLine", "listKmsOutputs", "setGogglesSetting", "state", "error", "log", "pose", "metrics", "preview", "acknowledged", "kmsOutputs", "goggles", "video", "ping", "control", "guiAlpha", "pong", "frame", "info", "keyRequest", "guiAlphaAck", "paneAlpha", "paneAlphaAck", "configure", "configureAck"]),
+                    get: $util.oneOfGetter($oneOfFields = ["getState", "setProperties", "start", "stop", "restart", "recenter", "forceIdr", "setPreview", "setCommandLine", "listKmsOutputs", "setGogglesSetting", "filePlayback", "state", "error", "log", "pose", "metrics", "preview", "acknowledged", "kmsOutputs", "goggles", "filePlaybackState", "video", "ping", "control", "guiAlpha", "pong", "frame", "info", "keyRequest", "guiAlphaAck", "paneAlpha", "paneAlphaAck", "configure", "configureAck"]),
                     set: $util.oneOfSetter($oneOfFields)
                 });
 
@@ -569,6 +587,8 @@ export const eyepiece = $root.eyepiece = (() => {
                         $root.eyepiece.rpc.v1.ListKmsOutputs.encode(message.listKmsOutputs, writer.uint32(/* id 19, wireType 2 =*/154).fork(), q + 1).ldelim();
                     if (message.setGogglesSetting != null && Object.hasOwnProperty.call(message, "setGogglesSetting"))
                         $root.eyepiece.rpc.v1.SetGogglesSetting.encode(message.setGogglesSetting, writer.uint32(/* id 20, wireType 2 =*/162).fork(), q + 1).ldelim();
+                    if (message.filePlayback != null && Object.hasOwnProperty.call(message, "filePlayback"))
+                        $root.eyepiece.rpc.v1.FilePlayback.encode(message.filePlayback, writer.uint32(/* id 21, wireType 2 =*/170).fork(), q + 1).ldelim();
                     if (message.state != null && Object.hasOwnProperty.call(message, "state"))
                         $root.eyepiece.rpc.v1.State.encode(message.state, writer.uint32(/* id 30, wireType 2 =*/242).fork(), q + 1).ldelim();
                     if (message.error != null && Object.hasOwnProperty.call(message, "error"))
@@ -587,6 +607,8 @@ export const eyepiece = $root.eyepiece = (() => {
                         $root.eyepiece.rpc.v1.KmsOutputs.encode(message.kmsOutputs, writer.uint32(/* id 37, wireType 2 =*/298).fork(), q + 1).ldelim();
                     if (message.goggles != null && Object.hasOwnProperty.call(message, "goggles"))
                         $root.eyepiece.rpc.v1.Goggles.encode(message.goggles, writer.uint32(/* id 38, wireType 2 =*/306).fork(), q + 1).ldelim();
+                    if (message.filePlaybackState != null && Object.hasOwnProperty.call(message, "filePlaybackState"))
+                        $root.eyepiece.rpc.v1.FilePlaybackState.encode(message.filePlaybackState, writer.uint32(/* id 39, wireType 2 =*/314).fork(), q + 1).ldelim();
                     if (message.video != null && Object.hasOwnProperty.call(message, "video"))
                         $root.eyepiece.rpc.v1.Video.encode(message.video, writer.uint32(/* id 50, wireType 2 =*/402).fork(), q + 1).ldelim();
                     if (message.ping != null && Object.hasOwnProperty.call(message, "ping"))
@@ -719,6 +741,10 @@ export const eyepiece = $root.eyepiece = (() => {
                                 message.setGogglesSetting = $root.eyepiece.rpc.v1.SetGogglesSetting.decode(reader, reader.uint32(), undefined, long + 1);
                                 break;
                             }
+                        case 21: {
+                                message.filePlayback = $root.eyepiece.rpc.v1.FilePlayback.decode(reader, reader.uint32(), undefined, long + 1);
+                                break;
+                            }
                         case 30: {
                                 message.state = $root.eyepiece.rpc.v1.State.decode(reader, reader.uint32(), undefined, long + 1);
                                 break;
@@ -753,6 +779,10 @@ export const eyepiece = $root.eyepiece = (() => {
                             }
                         case 38: {
                                 message.goggles = $root.eyepiece.rpc.v1.Goggles.decode(reader, reader.uint32(), undefined, long + 1);
+                                break;
+                            }
+                        case 39: {
+                                message.filePlaybackState = $root.eyepiece.rpc.v1.FilePlaybackState.decode(reader, reader.uint32(), undefined, long + 1);
                                 break;
                             }
                         case 50: {
@@ -975,6 +1005,16 @@ export const eyepiece = $root.eyepiece = (() => {
                                 return "setGogglesSetting." + error;
                         }
                     }
+                    if (message.filePlayback != null && Object.hasOwnProperty.call(message, "filePlayback")) {
+                        if (properties.message === 1)
+                            return "message: multiple values";
+                        properties.message = 1;
+                        {
+                            let error = $root.eyepiece.rpc.v1.FilePlayback.verify(message.filePlayback, long + 1);
+                            if (error)
+                                return "filePlayback." + error;
+                        }
+                    }
                     if (message.state != null && Object.hasOwnProperty.call(message, "state")) {
                         if (properties.message === 1)
                             return "message: multiple values";
@@ -1060,6 +1100,16 @@ export const eyepiece = $root.eyepiece = (() => {
                             let error = $root.eyepiece.rpc.v1.Goggles.verify(message.goggles, long + 1);
                             if (error)
                                 return "goggles." + error;
+                        }
+                    }
+                    if (message.filePlaybackState != null && Object.hasOwnProperty.call(message, "filePlaybackState")) {
+                        if (properties.message === 1)
+                            return "message: multiple values";
+                        properties.message = 1;
+                        {
+                            let error = $root.eyepiece.rpc.v1.FilePlaybackState.verify(message.filePlaybackState, long + 1);
+                            if (error)
+                                return "filePlaybackState." + error;
                         }
                     }
                     if (message.video != null && Object.hasOwnProperty.call(message, "video")) {
@@ -1274,6 +1324,11 @@ export const eyepiece = $root.eyepiece = (() => {
                             throw TypeError(".eyepiece.rpc.v1.Envelope.setGogglesSetting: object expected");
                         message.setGogglesSetting = $root.eyepiece.rpc.v1.SetGogglesSetting.fromObject(object.setGogglesSetting, long + 1);
                     }
+                    if (object.filePlayback != null) {
+                        if (!$util.isObject(object.filePlayback))
+                            throw TypeError(".eyepiece.rpc.v1.Envelope.filePlayback: object expected");
+                        message.filePlayback = $root.eyepiece.rpc.v1.FilePlayback.fromObject(object.filePlayback, long + 1);
+                    }
                     if (object.state != null) {
                         if (!$util.isObject(object.state))
                             throw TypeError(".eyepiece.rpc.v1.Envelope.state: object expected");
@@ -1315,6 +1370,11 @@ export const eyepiece = $root.eyepiece = (() => {
                         if (!$util.isObject(object.goggles))
                             throw TypeError(".eyepiece.rpc.v1.Envelope.goggles: object expected");
                         message.goggles = $root.eyepiece.rpc.v1.Goggles.fromObject(object.goggles, long + 1);
+                    }
+                    if (object.filePlaybackState != null) {
+                        if (!$util.isObject(object.filePlaybackState))
+                            throw TypeError(".eyepiece.rpc.v1.Envelope.filePlaybackState: object expected");
+                        message.filePlaybackState = $root.eyepiece.rpc.v1.FilePlaybackState.fromObject(object.filePlaybackState, long + 1);
                     }
                     if (object.video != null) {
                         if (!$util.isObject(object.video))
@@ -1471,6 +1531,11 @@ export const eyepiece = $root.eyepiece = (() => {
                         if (options.oneofs)
                             object.message = "setGogglesSetting";
                     }
+                    if (message.filePlayback != null && Object.hasOwnProperty.call(message, "filePlayback")) {
+                        object.filePlayback = $root.eyepiece.rpc.v1.FilePlayback.toObject(message.filePlayback, options, q + 1);
+                        if (options.oneofs)
+                            object.message = "filePlayback";
+                    }
                     if (message.state != null && Object.hasOwnProperty.call(message, "state")) {
                         object.state = $root.eyepiece.rpc.v1.State.toObject(message.state, options, q + 1);
                         if (options.oneofs)
@@ -1515,6 +1580,11 @@ export const eyepiece = $root.eyepiece = (() => {
                         object.goggles = $root.eyepiece.rpc.v1.Goggles.toObject(message.goggles, options, q + 1);
                         if (options.oneofs)
                             object.message = "goggles";
+                    }
+                    if (message.filePlaybackState != null && Object.hasOwnProperty.call(message, "filePlaybackState")) {
+                        object.filePlaybackState = $root.eyepiece.rpc.v1.FilePlaybackState.toObject(message.filePlaybackState, options, q + 1);
+                        if (options.oneofs)
+                            object.message = "filePlaybackState";
                     }
                     if (message.video != null && Object.hasOwnProperty.call(message, "video")) {
                         object.video = $root.eyepiece.rpc.v1.Video.toObject(message.video, options, q + 1);
@@ -11460,6 +11530,583 @@ export const eyepiece = $root.eyepiece = (() => {
                 };
 
                 return SetGogglesSetting;
+            })();
+
+            v1.FilePlayback = (function() {
+
+                /**
+                 * Properties of a FilePlayback.
+                 * @memberof eyepiece.rpc.v1
+                 * @interface IFilePlayback
+                 * @property {boolean|null} [paused] FilePlayback paused
+                 * @property {number|null} [seekSeconds] FilePlayback seekSeconds
+                 */
+
+                /**
+                 * Constructs a new FilePlayback.
+                 * @memberof eyepiece.rpc.v1
+                 * @classdesc Represents a FilePlayback.
+                 * @implements IFilePlayback
+                 * @constructor
+                 * @param {eyepiece.rpc.v1.IFilePlayback=} [properties] Properties to set
+                 */
+                function FilePlayback(properties) {
+                    if (properties)
+                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                }
+
+                /**
+                 * FilePlayback paused.
+                 * @member {boolean|null|undefined} paused
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @instance
+                 */
+                FilePlayback.prototype.paused = null;
+
+                /**
+                 * FilePlayback seekSeconds.
+                 * @member {number|null|undefined} seekSeconds
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @instance
+                 */
+                FilePlayback.prototype.seekSeconds = null;
+
+                // OneOf field names bound to virtual getters and setters
+                let $oneOfFields;
+
+                // Virtual OneOf for proto3 optional field
+                Object.defineProperty(FilePlayback.prototype, "_paused", {
+                    get: $util.oneOfGetter($oneOfFields = ["paused"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
+
+                // Virtual OneOf for proto3 optional field
+                Object.defineProperty(FilePlayback.prototype, "_seekSeconds", {
+                    get: $util.oneOfGetter($oneOfFields = ["seekSeconds"]),
+                    set: $util.oneOfSetter($oneOfFields)
+                });
+
+                /**
+                 * Creates a new FilePlayback instance using the specified properties.
+                 * @function create
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {eyepiece.rpc.v1.IFilePlayback=} [properties] Properties to set
+                 * @returns {eyepiece.rpc.v1.FilePlayback} FilePlayback instance
+                 */
+                FilePlayback.create = function create(properties) {
+                    return new FilePlayback(properties);
+                };
+
+                /**
+                 * Encodes the specified FilePlayback message. Does not implicitly {@link eyepiece.rpc.v1.FilePlayback.verify|verify} messages.
+                 * @function encode
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {eyepiece.rpc.v1.IFilePlayback} message FilePlayback message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                FilePlayback.encode = function encode(message, writer, q) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused"))
+                        writer.uint32(/* id 1, wireType 0 =*/8).bool(message.paused);
+                    if (message.seekSeconds != null && Object.hasOwnProperty.call(message, "seekSeconds"))
+                        writer.uint32(/* id 2, wireType 1 =*/17).double(message.seekSeconds);
+                    return writer;
+                };
+
+                /**
+                 * Encodes the specified FilePlayback message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.FilePlayback.verify|verify} messages.
+                 * @function encodeDelimited
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {eyepiece.rpc.v1.IFilePlayback} message FilePlayback message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                FilePlayback.encodeDelimited = function encodeDelimited(message, writer) {
+                    return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+                };
+
+                /**
+                 * Decodes a FilePlayback message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {eyepiece.rpc.v1.FilePlayback} FilePlayback
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                FilePlayback.decode = function decode(reader, length, error, long) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $Reader.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let end, message;
+                    if (length === undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = new $root.eyepiece.rpc.v1.FilePlayback();
+                    while (reader.pos < end) {
+                        let tag = reader.uint32();
+                        if (tag === error)
+                            break;
+                        switch (tag >>> 3) {
+                        case 1: {
+                                message.paused = reader.bool();
+                                break;
+                            }
+                        case 2: {
+                                message.seekSeconds = reader.double();
+                                break;
+                            }
+                        default:
+                            reader.skipType(tag & 7, long);
+                            break;
+                        }
+                    }
+                    if (length !== undefined) {
+                        if (reader.pos !== end)
+                            throw RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    return message;
+                };
+
+                /**
+                 * Decodes a FilePlayback message from the specified reader or buffer, length delimited.
+                 * @function decodeDelimited
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @returns {eyepiece.rpc.v1.FilePlayback} FilePlayback
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                FilePlayback.decodeDelimited = function decodeDelimited(reader) {
+                    if (!(reader instanceof $Reader))
+                        reader = new $Reader(reader);
+                    return this.decode(reader, reader.uint32());
+                };
+
+                /**
+                 * Verifies a FilePlayback message.
+                 * @function verify
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {Object.<string,*>} message Plain object to verify
+                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
+                 */
+                FilePlayback.verify = function verify(message, long) {
+                    if (typeof message !== "object" || message === null)
+                        return "object expected";
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        return "maximum nesting depth exceeded";
+                    let properties = {};
+                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused")) {
+                        properties._paused = 1;
+                        if (typeof message.paused !== "boolean")
+                            return "paused: boolean expected";
+                    }
+                    if (message.seekSeconds != null && Object.hasOwnProperty.call(message, "seekSeconds")) {
+                        properties._seekSeconds = 1;
+                        if (typeof message.seekSeconds !== "number")
+                            return "seekSeconds: number expected";
+                    }
+                    return null;
+                };
+
+                /**
+                 * Creates a FilePlayback message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {eyepiece.rpc.v1.FilePlayback} FilePlayback
+                 */
+                FilePlayback.fromObject = function fromObject(object, long) {
+                    if (object instanceof $root.eyepiece.rpc.v1.FilePlayback)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw TypeError(".eyepiece.rpc.v1.FilePlayback: object expected");
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let message = new $root.eyepiece.rpc.v1.FilePlayback();
+                    if (object.paused != null)
+                        message.paused = Boolean(object.paused);
+                    if (object.seekSeconds != null)
+                        message.seekSeconds = Number(object.seekSeconds);
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a FilePlayback message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {eyepiece.rpc.v1.FilePlayback} message FilePlayback
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                FilePlayback.toObject = function toObject(message, options, q) {
+                    if (!options)
+                        options = {};
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    let object = {};
+                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused")) {
+                        object.paused = message.paused;
+                        if (options.oneofs)
+                            object._paused = "paused";
+                    }
+                    if (message.seekSeconds != null && Object.hasOwnProperty.call(message, "seekSeconds")) {
+                        object.seekSeconds = options.json && !isFinite(message.seekSeconds) ? String(message.seekSeconds) : message.seekSeconds;
+                        if (options.oneofs)
+                            object._seekSeconds = "seekSeconds";
+                    }
+                    return object;
+                };
+
+                /**
+                 * Converts this FilePlayback to JSON.
+                 * @function toJSON
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                FilePlayback.prototype.toJSON = function toJSON() {
+                    return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the default type url for FilePlayback
+                 * @function getTypeUrl
+                 * @memberof eyepiece.rpc.v1.FilePlayback
+                 * @static
+                 * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns {string} The default type url
+                 */
+                FilePlayback.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                    if (typeUrlPrefix === undefined) {
+                        typeUrlPrefix = "type.googleapis.com";
+                    }
+                    return typeUrlPrefix + "/eyepiece.rpc.v1.FilePlayback";
+                };
+
+                return FilePlayback;
+            })();
+
+            v1.FilePlaybackState = (function() {
+
+                /**
+                 * Properties of a FilePlaybackState.
+                 * @memberof eyepiece.rpc.v1
+                 * @interface IFilePlaybackState
+                 * @property {number|null} [positionSeconds] FilePlaybackState positionSeconds
+                 * @property {number|null} [durationSeconds] FilePlaybackState durationSeconds
+                 * @property {boolean|null} [paused] FilePlaybackState paused
+                 */
+
+                /**
+                 * Constructs a new FilePlaybackState.
+                 * @memberof eyepiece.rpc.v1
+                 * @classdesc Represents a FilePlaybackState.
+                 * @implements IFilePlaybackState
+                 * @constructor
+                 * @param {eyepiece.rpc.v1.IFilePlaybackState=} [properties] Properties to set
+                 */
+                function FilePlaybackState(properties) {
+                    if (properties)
+                        for (let keys = Object.keys(properties), i = 0; i < keys.length; ++i)
+                            if (properties[keys[i]] != null && keys[i] !== "__proto__")
+                                this[keys[i]] = properties[keys[i]];
+                }
+
+                /**
+                 * FilePlaybackState positionSeconds.
+                 * @member {number} positionSeconds
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @instance
+                 */
+                FilePlaybackState.prototype.positionSeconds = 0;
+
+                /**
+                 * FilePlaybackState durationSeconds.
+                 * @member {number} durationSeconds
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @instance
+                 */
+                FilePlaybackState.prototype.durationSeconds = 0;
+
+                /**
+                 * FilePlaybackState paused.
+                 * @member {boolean} paused
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @instance
+                 */
+                FilePlaybackState.prototype.paused = false;
+
+                /**
+                 * Creates a new FilePlaybackState instance using the specified properties.
+                 * @function create
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {eyepiece.rpc.v1.IFilePlaybackState=} [properties] Properties to set
+                 * @returns {eyepiece.rpc.v1.FilePlaybackState} FilePlaybackState instance
+                 */
+                FilePlaybackState.create = function create(properties) {
+                    return new FilePlaybackState(properties);
+                };
+
+                /**
+                 * Encodes the specified FilePlaybackState message. Does not implicitly {@link eyepiece.rpc.v1.FilePlaybackState.verify|verify} messages.
+                 * @function encode
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {eyepiece.rpc.v1.IFilePlaybackState} message FilePlaybackState message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                FilePlaybackState.encode = function encode(message, writer, q) {
+                    if (!writer)
+                        writer = $Writer.create();
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    if (message.positionSeconds != null && Object.hasOwnProperty.call(message, "positionSeconds"))
+                        writer.uint32(/* id 1, wireType 1 =*/9).double(message.positionSeconds);
+                    if (message.durationSeconds != null && Object.hasOwnProperty.call(message, "durationSeconds"))
+                        writer.uint32(/* id 2, wireType 1 =*/17).double(message.durationSeconds);
+                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused"))
+                        writer.uint32(/* id 3, wireType 0 =*/24).bool(message.paused);
+                    return writer;
+                };
+
+                /**
+                 * Encodes the specified FilePlaybackState message, length delimited. Does not implicitly {@link eyepiece.rpc.v1.FilePlaybackState.verify|verify} messages.
+                 * @function encodeDelimited
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {eyepiece.rpc.v1.IFilePlaybackState} message FilePlaybackState message or plain object to encode
+                 * @param {$protobuf.Writer} [writer] Writer to encode to
+                 * @returns {$protobuf.Writer} Writer
+                 */
+                FilePlaybackState.encodeDelimited = function encodeDelimited(message, writer) {
+                    return this.encode(message, writer && writer.len ? writer.fork() : writer).ldelim();
+                };
+
+                /**
+                 * Decodes a FilePlaybackState message from the specified reader or buffer.
+                 * @function decode
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @param {number} [length] Message length if known beforehand
+                 * @returns {eyepiece.rpc.v1.FilePlaybackState} FilePlaybackState
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                FilePlaybackState.decode = function decode(reader, length, error, long) {
+                    if (!(reader instanceof $Reader))
+                        reader = $Reader.create(reader);
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $Reader.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let end, message;
+                    if (length === undefined)
+                        end = reader.len;
+                    else {
+                        end = reader.pos + length;
+                        if (end > reader.len)
+                            throw RangeError("index out of range");
+                        length = reader.len;
+                        reader.len = end;
+                    }
+                    message = new $root.eyepiece.rpc.v1.FilePlaybackState();
+                    while (reader.pos < end) {
+                        let tag = reader.uint32();
+                        if (tag === error)
+                            break;
+                        switch (tag >>> 3) {
+                        case 1: {
+                                message.positionSeconds = reader.double();
+                                break;
+                            }
+                        case 2: {
+                                message.durationSeconds = reader.double();
+                                break;
+                            }
+                        case 3: {
+                                message.paused = reader.bool();
+                                break;
+                            }
+                        default:
+                            reader.skipType(tag & 7, long);
+                            break;
+                        }
+                    }
+                    if (length !== undefined) {
+                        if (reader.pos !== end)
+                            throw RangeError("index out of range");
+                        reader.len = length;
+                    }
+                    return message;
+                };
+
+                /**
+                 * Decodes a FilePlaybackState message from the specified reader or buffer, length delimited.
+                 * @function decodeDelimited
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {$protobuf.Reader|Uint8Array} reader Reader or buffer to decode from
+                 * @returns {eyepiece.rpc.v1.FilePlaybackState} FilePlaybackState
+                 * @throws {Error} If the payload is not a reader or valid buffer
+                 * @throws {$protobuf.util.ProtocolError} If required fields are missing
+                 */
+                FilePlaybackState.decodeDelimited = function decodeDelimited(reader) {
+                    if (!(reader instanceof $Reader))
+                        reader = new $Reader(reader);
+                    return this.decode(reader, reader.uint32());
+                };
+
+                /**
+                 * Verifies a FilePlaybackState message.
+                 * @function verify
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {Object.<string,*>} message Plain object to verify
+                 * @returns {string|null} `null` if valid, otherwise the reason why it is not
+                 */
+                FilePlaybackState.verify = function verify(message, long) {
+                    if (typeof message !== "object" || message === null)
+                        return "object expected";
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        return "maximum nesting depth exceeded";
+                    if (message.positionSeconds != null && Object.hasOwnProperty.call(message, "positionSeconds"))
+                        if (typeof message.positionSeconds !== "number")
+                            return "positionSeconds: number expected";
+                    if (message.durationSeconds != null && Object.hasOwnProperty.call(message, "durationSeconds"))
+                        if (typeof message.durationSeconds !== "number")
+                            return "durationSeconds: number expected";
+                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused"))
+                        if (typeof message.paused !== "boolean")
+                            return "paused: boolean expected";
+                    return null;
+                };
+
+                /**
+                 * Creates a FilePlaybackState message from a plain object. Also converts values to their respective internal types.
+                 * @function fromObject
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {Object.<string,*>} object Plain object
+                 * @returns {eyepiece.rpc.v1.FilePlaybackState} FilePlaybackState
+                 */
+                FilePlaybackState.fromObject = function fromObject(object, long) {
+                    if (object instanceof $root.eyepiece.rpc.v1.FilePlaybackState)
+                        return object;
+                    if (!$util.isObject(object))
+                        throw TypeError(".eyepiece.rpc.v1.FilePlaybackState: object expected");
+                    if (long === undefined)
+                        long = 0;
+                    if (long > $util.recursionLimit)
+                        throw Error("maximum nesting depth exceeded");
+                    let message = new $root.eyepiece.rpc.v1.FilePlaybackState();
+                    if (object.positionSeconds != null)
+                        message.positionSeconds = Number(object.positionSeconds);
+                    if (object.durationSeconds != null)
+                        message.durationSeconds = Number(object.durationSeconds);
+                    if (object.paused != null)
+                        message.paused = Boolean(object.paused);
+                    return message;
+                };
+
+                /**
+                 * Creates a plain object from a FilePlaybackState message. Also converts values to other types if specified.
+                 * @function toObject
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {eyepiece.rpc.v1.FilePlaybackState} message FilePlaybackState
+                 * @param {$protobuf.IConversionOptions} [options] Conversion options
+                 * @returns {Object.<string,*>} Plain object
+                 */
+                FilePlaybackState.toObject = function toObject(message, options, q) {
+                    if (!options)
+                        options = {};
+                    if (q === undefined)
+                        q = 0;
+                    if (q > $util.recursionLimit)
+                        throw Error("max depth exceeded");
+                    let object = {};
+                    if (options.defaults) {
+                        object.positionSeconds = 0;
+                        object.durationSeconds = 0;
+                        object.paused = false;
+                    }
+                    if (message.positionSeconds != null && Object.hasOwnProperty.call(message, "positionSeconds"))
+                        object.positionSeconds = options.json && !isFinite(message.positionSeconds) ? String(message.positionSeconds) : message.positionSeconds;
+                    if (message.durationSeconds != null && Object.hasOwnProperty.call(message, "durationSeconds"))
+                        object.durationSeconds = options.json && !isFinite(message.durationSeconds) ? String(message.durationSeconds) : message.durationSeconds;
+                    if (message.paused != null && Object.hasOwnProperty.call(message, "paused"))
+                        object.paused = message.paused;
+                    return object;
+                };
+
+                /**
+                 * Converts this FilePlaybackState to JSON.
+                 * @function toJSON
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @instance
+                 * @returns {Object.<string,*>} JSON object
+                 */
+                FilePlaybackState.prototype.toJSON = function toJSON() {
+                    return this.constructor.toObject(this, $protobuf.util.toJSONOptions);
+                };
+
+                /**
+                 * Gets the default type url for FilePlaybackState
+                 * @function getTypeUrl
+                 * @memberof eyepiece.rpc.v1.FilePlaybackState
+                 * @static
+                 * @param {string} [typeUrlPrefix] your custom typeUrlPrefix(default "type.googleapis.com")
+                 * @returns {string} The default type url
+                 */
+                FilePlaybackState.getTypeUrl = function getTypeUrl(typeUrlPrefix) {
+                    if (typeUrlPrefix === undefined) {
+                        typeUrlPrefix = "type.googleapis.com";
+                    }
+                    return typeUrlPrefix + "/eyepiece.rpc.v1.FilePlaybackState";
+                };
+
+                return FilePlaybackState;
             })();
 
             v1.Goggles = (function() {

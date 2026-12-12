@@ -32,6 +32,29 @@ describe("preview codec negotiation", () => {
   });
 });
 
+describe("Video File playback RPC", () => {
+  it("encodes pause and seek controls and decodes playback position", () => {
+    const request = eyepiece.rpc.v1.Envelope.decode(
+      eyepiece.rpc.v1.Envelope.encode({
+        id: "file-playback",
+        filePlayback: { paused: true, seekSeconds: 12.5 },
+      }).finish(),
+    );
+    expect(request.filePlayback).toMatchObject({ paused: true, seekSeconds: 12.5 });
+
+    const state = eyepiece.rpc.v1.Envelope.decode(
+      eyepiece.rpc.v1.Envelope.encode({
+        filePlaybackState: { paused: true, positionSeconds: 12.5, durationSeconds: 60 },
+      }).finish(),
+    );
+    expect(state.filePlaybackState).toMatchObject({
+      paused: true,
+      positionSeconds: 12.5,
+      durationSeconds: 60,
+    });
+  });
+});
+
 describe("RPC connection disposal", () => {
   afterEach(() => vi.unstubAllGlobals());
 

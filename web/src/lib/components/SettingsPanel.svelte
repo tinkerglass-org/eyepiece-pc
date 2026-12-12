@@ -44,7 +44,12 @@
   } = $props();
 
   // Key color settings are edited through the transparency editor.
-  const hiddenSettings = ["color_key", "key_similarity", "key_blend"];
+  const hiddenSettings = $derived([
+    "color_key",
+    "key_similarity",
+    "key_blend",
+    ...(values.head_tracked_stereo ? [] : ["stereo_projection", "stereo_fov"]),
+  ]);
   const groups = $derived(groupSettings(schema, hiddenSettings));
 </script>
 

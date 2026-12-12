@@ -1,7 +1,8 @@
 export const settingsHelp: Record<string, string> = {
   serial: "USB serial number of the goggles; only needed when more than one pair is connected.",
   host: "HOST:PORT of a bridge started with -p (the host-built bridge of the tests); leave empty for the goggles over USB.",
-  no_launch: "Use a bridge already running on the goggles (started from their menu) instead of starting one through their control interface.",
+  no_launch:
+    "Use a bridge already running on the goggles (started from their menu) instead of starting one through their control interface.",
   bridge_args: "Extra arguments passed to the bridge when it is started.",
   stop_bridge: "Ask the bridge to exit when the session stops.",
   reconnect: "Keep trying to reconnect after the bridge disconnects.",
@@ -25,8 +26,15 @@ export const settingsHelp: Record<string, string> = {
   fps: "Target frame rate; capture may be limited by the source refresh rate.",
   codec: "Choose H.264 or H.265 video encoding.",
   stereo: "Encode a side-by-side stereo 3D stream.",
+  head_tracked_stereo:
+    "Reproject a side-by-side 180°/360° panorama and steer both eyes from goggles head tracking. Requires a video file and implies stereo output.",
+  stereo_projection:
+    "Choose the projection stored in the SBS panorama file: full equirectangular (360°) or half equirectangular (180°).",
+  stereo_fov:
+    "Set the shared horizontal FOV for both eyes. Increase it to see more of the panorama; the change applies after restarting the stream.",
   pane: "Enable picture in picture, then set the pane size and position on the goggles.",
-  gui_opacity: "Show the goggles' own UI over the picture at this opacity; 0 hides it. While it shows, the UI gets the buttons (OK still recenters head tracking while no menu is open).",
+  gui_opacity:
+    "Show the goggles' own UI over the picture at this opacity; 0 hides it. While it shows, the UI gets the buttons (OK still recenters head tracking while no menu is open).",
   pane_opacity: "Adjust GFX1 pane opacity at runtime.",
   alpha: "Enable transparency using source alpha or Key Color.",
   alpha_source: "Choose whether transparency comes from the source alpha channel or Key Color.",

@@ -67,6 +67,10 @@ export const choiceLabels: Record<string, Record<string, string>> = {
     h264: "H.264 (AVC)",
     hevc: "H.265 (HEVC)",
   },
+  stereo_projection: {
+    "360": "360° Equirectangular",
+    "180": "180° Half Equirectangular",
+  },
   alpha: {
     opaque: "Opaque",
     source: "Source Alpha",
@@ -115,6 +119,9 @@ export const settingGroups = [
       "codec",
       "bitrate",
       "stereo",
+      "head_tracked_stereo",
+      "stereo_projection",
+      "stereo_fov",
       "pane",
       "pane_opacity",
       "gui_opacity",

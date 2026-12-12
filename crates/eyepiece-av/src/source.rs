@@ -18,11 +18,28 @@ pub struct SourceFrame {
     pub t_ready_us: u64,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub struct FilePlaybackState {
+    pub position_seconds: f64,
+    pub duration_seconds: f64,
+    pub paused: bool,
+}
+
 pub trait Source: Send {
     /// Next frame when due (see `Capture::next_frame`); None = nothing new for ~100 ms.
     fn next(&mut self, force: bool) -> Result<Option<SourceFrame>, String>;
     fn describe(&self) -> String;
     fn refresh_hz(&self) -> Option<f64>;
+    fn set_file_playback(
+        &mut self,
+        _paused: Option<bool>,
+        _seek_seconds: Option<f64>,
+    ) -> Result<(), String> {
+        Err("the active source is not a video file".into())
+    }
+    fn file_playback_state(&self) -> Option<FilePlaybackState> {
+        None
+    }
 }
 
 /// A screen capture backend → AVFrames (DMA-BUF → DRM_PRIME, CPU → wrapped buffer).
@@ -158,9 +175,17 @@ pub struct FileSource {
     fmt: *mut AVFormatContext,
     dec: *mut AVCodecContext,
     stream: i32,
+    start_timestamp: i64,
+    start_seconds: f64,
     pkt: *mut AVPacket,
     pacer: Pacer,
     path: String,
+    duration_seconds: f64,
+    position_seconds: f64,
+    paused: bool,
+    seek_target: Option<f64>,
+    decoder_draining: bool,
+    last_frame: Option<Frame>,
 }
 unsafe impl Send for FileSource {}
 impl Drop for FileSource {
@@ -183,33 +208,149 @@ impl FileSource {
                 av_find_best_stream(fmt, AVMediaType::AVMEDIA_TYPE_VIDEO, -1, -1, &mut codec, 0),
                 "no video stream",
             )?;
-            let dec = avcodec_alloc_context3(codec);
             let st = *(*fmt).streams.add(stream as usize);
+            let time_base = (*st).time_base;
+            let raw_start_timestamp = (*st).start_time;
+            let start_timestamp = if raw_start_timestamp == i64::MIN {
+                0
+            } else {
+                raw_start_timestamp
+            };
+            let start_seconds = if raw_start_timestamp != i64::MIN && time_base.den > 0 {
+                raw_start_timestamp as f64 * time_base.num as f64 / time_base.den as f64
+            } else {
+                0.0
+            };
+            let stream_duration = if (*st).duration > 0 && time_base.den > 0 {
+                (*st).duration as f64 * time_base.num as f64 / time_base.den as f64
+            } else {
+                0.0
+            };
+            let duration_seconds = if stream_duration > 0.0 {
+                stream_duration
+            } else if (*fmt).duration > 0 {
+                (*fmt).duration as f64 / AV_TIME_BASE as f64
+            } else {
+                0.0
+            };
+            let dec = avcodec_alloc_context3(codec);
             avcodec_parameters_to_context(dec, (*st).codecpar);
             (*dec).thread_count = 0;
             check(avcodec_open2(dec, codec, ptr::null_mut()), "open decoder")?;
-            Ok(FileSource { fmt, dec, stream, pkt: av_packet_alloc(), pacer: Pacer::new(fps as f64, None), path: path.into() })
+            Ok(FileSource {
+                fmt,
+                dec,
+                stream,
+                start_timestamp,
+                start_seconds,
+                pkt: av_packet_alloc(),
+                pacer: Pacer::new(fps as f64, None),
+                path: path.into(),
+                duration_seconds,
+                position_seconds: 0.0,
+                paused: false,
+                seek_target: None,
+                decoder_draining: false,
+                last_frame: None,
+            })
         }
     }
-    fn decode_one(&mut self) -> Result<Frame, String> {
+    fn clone_frame(frame: &Frame) -> Result<Frame, String> {
+        let clone = unsafe { av_frame_clone(frame.0) };
+        if clone.is_null() {
+            Err("clone paused video frame: allocation failed".into())
+        } else {
+            Ok(Frame(clone))
+        }
+    }
+    fn frame_position(&self, frame: &Frame) -> Option<f64> {
+        unsafe {
+            let timestamp = (*frame.0).best_effort_timestamp;
+            if timestamp == i64::MIN {
+                return None;
+            }
+            let stream = *(*self.fmt).streams.add(self.stream as usize);
+            let time_base = (*stream).time_base;
+            if time_base.den <= 0 {
+                None
+            } else {
+                Some(
+                    timestamp as f64 * time_base.num as f64 / time_base.den as f64
+                        - self.start_seconds,
+                )
+            }
+        }
+    }
+    fn seek(&mut self, seconds: f64) -> Result<(), String> {
+        let target = if self.duration_seconds > 0.0 {
+            seconds.min((self.duration_seconds - 0.001).max(0.0))
+        } else {
+            seconds
+        };
+        let timestamp = ((target + self.start_seconds) * AV_TIME_BASE as f64).round() as i64;
+        check(
+            unsafe { av_seek_frame(self.fmt, -1, timestamp, AVSEEK_FLAG_BACKWARD as i32) },
+            "seek video file",
+        )?;
+        unsafe {
+            avcodec_flush_buffers(self.dec);
+            av_packet_unref(self.pkt);
+        }
+        self.decoder_draining = false;
+        self.seek_target = Some(target);
+        self.last_frame = None;
+        Ok(())
+    }
+    fn decode_one(&mut self) -> Result<Option<Frame>, String> {
         unsafe {
             let f = Frame::alloc();
             loop {
                 let r = avcodec_receive_frame(self.dec, f.0);
                 if r >= 0 {
-                    return Ok(f);
+                    return Ok(Some(f));
                 }
                 if r != EAGAIN_ && r != AVERROR_EOF_ {
                     check(r, "decode")?;
                 }
                 if r == AVERROR_EOF_ {
+                    if self.decoder_draining {
+                        avcodec_flush_buffers(self.dec);
+                        self.decoder_draining = false;
+                        if self.seek_target.is_some() {
+                            return Ok(None);
+                        }
+                        av_seek_frame(
+                            self.fmt,
+                            self.stream,
+                            self.start_timestamp,
+                            AVSEEK_FLAG_BACKWARD as i32,
+                        );
+                        avcodec_flush_buffers(self.dec);
+                        continue;
+                    }
                     avcodec_flush_buffers(self.dec);
+                }
+                if self.decoder_draining {
+                    return Err("video decoder requested input while draining".into());
                 }
                 let r = av_read_frame(self.fmt, self.pkt);
                 if r == AVERROR_EOF_ {
-                    // loop
-                    av_seek_frame(self.fmt, self.stream, 0, AVSEEK_FLAG_BACKWARD as i32);
+                    if self.seek_target.is_some() {
+                        check(
+                            avcodec_send_packet(self.dec, ptr::null()),
+                            "drain video decoder",
+                        )?;
+                        self.decoder_draining = true;
+                        continue;
+                    }
+                    av_seek_frame(
+                        self.fmt,
+                        self.stream,
+                        self.start_timestamp,
+                        AVSEEK_FLAG_BACKWARD as i32,
+                    );
                     avcodec_flush_buffers(self.dec);
+                    self.decoder_draining = false;
                     continue;
                 }
                 check(r, "read")?;
@@ -228,7 +369,40 @@ impl FileSource {
 }
 impl Source for FileSource {
     fn next(&mut self, _force: bool) -> Result<Option<SourceFrame>, String> {
-        let frame = self.decode_one()?;
+        if self.paused && self.seek_target.is_none() {
+            if let Some(last_frame) = &self.last_frame {
+                let frame = Self::clone_frame(last_frame)?;
+                sleep_until_us(self.pacer.next_due());
+                let t = mono_us();
+                self.pacer.taken(t);
+                return Ok(Some(SourceFrame { frame, t_us: t, t_ready_us: t }));
+            }
+        }
+
+        let frame = loop {
+            let Some(frame) = self.decode_one()? else {
+                self.seek_target = None;
+                let Some(last_frame) = &self.last_frame else {
+                    return Ok(None);
+                };
+                if let Some(position) = self.frame_position(last_frame) {
+                    self.position_seconds = position.max(0.0);
+                }
+                break Self::clone_frame(last_frame)?;
+            };
+            if let Some(position) = self.frame_position(&frame) {
+                self.position_seconds = position.max(0.0);
+            }
+            if self
+                .seek_target
+                .is_none_or(|target| self.position_seconds >= target)
+            {
+                self.seek_target = None;
+                break frame;
+            }
+            self.last_frame = Some(Self::clone_frame(&frame)?);
+        };
+        self.last_frame = Some(Self::clone_frame(&frame)?);
         sleep_until_us(self.pacer.next_due());
         let t = mono_us();
         self.pacer.taken(t);
@@ -239,5 +413,68 @@ impl Source for FileSource {
     }
     fn refresh_hz(&self) -> Option<f64> {
         None
+    }
+    fn set_file_playback(
+        &mut self,
+        paused: Option<bool>,
+        seek_seconds: Option<f64>,
+    ) -> Result<(), String> {
+        if seek_seconds.is_some_and(|seconds| !seconds.is_finite() || seconds < 0.0) {
+            return Err("video seek position must be finite and non-negative".into());
+        }
+        if let Some(paused) = paused {
+            self.paused = paused;
+        }
+        if let Some(seconds) = seek_seconds {
+            self.seek(seconds)?;
+        }
+        Ok(())
+    }
+    fn file_playback_state(&self) -> Option<FilePlaybackState> {
+        Some(FilePlaybackState {
+            position_seconds: self.position_seconds,
+            duration_seconds: self.duration_seconds,
+            paused: self.paused,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn paused_file_source_reuses_its_last_frame() {
+        let frame = Frame::alloc();
+        unsafe {
+            (*frame.0).width = 16;
+            (*frame.0).height = 16;
+            (*frame.0).format = AVPixelFormat::AV_PIX_FMT_YUV420P as i32;
+            check(av_frame_get_buffer(frame.0, 32), "allocate paused source test frame").unwrap();
+        }
+        let original = frame.as_ptr();
+        let mut source = FileSource {
+            fmt: ptr::null_mut(),
+            dec: ptr::null_mut(),
+            stream: 0,
+            start_timestamp: 0,
+            start_seconds: 0.0,
+            pkt: ptr::null_mut(),
+            pacer: Pacer::new(30.0, None),
+            path: String::new(),
+            duration_seconds: 1.0,
+            position_seconds: 0.5,
+            paused: true,
+            seek_target: None,
+            decoder_draining: false,
+            last_frame: Some(frame),
+        };
+
+        let repeated = source.next(false).unwrap().expect("paused source should keep yielding a frame");
+        assert_ne!(repeated.frame.as_ptr(), original);
+        unsafe {
+            assert_eq!((*repeated.frame.0).data[0], (*original).data[0]);
+        }
+        assert!(source.file_playback_state().unwrap().paused);
     }
 }

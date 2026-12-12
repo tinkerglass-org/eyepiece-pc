@@ -83,6 +83,7 @@ message Envelope {
     SetCommandLine set_command_line = 18;
     ListKmsOutputs list_kms_outputs = 19;
     SetGogglesSetting set_goggles_setting = 20;
+    FilePlayback file_playback = 21;
     // PC -> RPC client: replies and unsolicited events.
     State state = 30;
     Error error = 31;
@@ -93,6 +94,7 @@ message Envelope {
     bool acknowledged = 36;
     KmsOutputs kms_outputs = 37;
     Goggles goggles = 38;
+    FilePlaybackState file_playback_state = 39;
     // PC -> bridge, followed by bridge -> PC telemetry and acknowledgements.
     Video video = 50;
     Ping ping = 51;
@@ -402,6 +404,19 @@ message SetGogglesSetting {
   string mod = 1;
   string key = 2;
   string value = 3;
+}
+
+// Control the active Video File source from the PC panel.
+message FilePlayback {
+  optional bool paused = 1;
+  optional double seek_seconds = 2;
+}
+
+// Current position and duration of the active Video File source.
+message FilePlaybackState {
+  double position_seconds = 1;
+  double duration_seconds = 2;
+  bool paused = 3;
 }
 
 message Goggles {
