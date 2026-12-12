@@ -13,6 +13,7 @@ use crate::cursor::{self, CursorMode, PointerShape, ShapeKind};
 use crate::pacer::Pacer;
 use crate::*;
 use eyepiece_link::clock::{mono_us, qpc_to_us};
+use std::time::{Duration, Instant};
 use windows::core::Interface;
 use windows::Win32::Foundation::HMODULE;
 use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_UNKNOWN;
@@ -24,7 +25,7 @@ pub struct DxgiCapture {
     device: ID3D11Device,
     ctx: ID3D11DeviceContext,
     output: IDXGIOutput1,
-    dup: IDXGIOutputDuplication,
+    dup: Option<IDXGIOutputDuplication>,
     staging: Option<(ID3D11Texture2D, u32, u32)>,
     pacer: Pacer,
     qpc_freq: i64,
@@ -36,6 +37,8 @@ pub struct DxgiCapture {
     drawn: Option<bool>,
     /// the output's top-left on the virtual desktop (for the GetCursorInfo fallback)
     origin: (i32, i32),
+    /// transient DXGI access denial/recovery is retried instead of terminating the stream
+    retry_duplication_at: Option<Instant>,
 }
 
 // COM pointers are only used from the capture thread
@@ -80,8 +83,27 @@ impl DxgiCapture {
             let od = out.GetDesc().map_err(e)?;
             let r = od.DesktopCoordinates;
             let desc = format!("dxgi adapter {adapter} output {output_idx} {}x{}", r.right - r.left, r.bottom - r.top);
-            Ok(DxgiCapture { device, ctx, output, dup, staging: None, pacer: Pacer::new(fps, None), qpc_freq: qpc_freq(), desc,
-                cursor, shape: None, pointer: (0, 0, false), drawn: None, origin: (r.left, r.top) })
+            Ok(DxgiCapture { device, ctx, output, dup: Some(dup), staging: None, pacer: Pacer::new(fps, None), qpc_freq: qpc_freq(), desc,
+                cursor, shape: None, pointer: (0, 0, false), drawn: None, origin: (r.left, r.top), retry_duplication_at: None })
+        }
+    }
+
+    fn schedule_duplication_retry(&mut self) {
+        self.retry_duplication_at = Some(Instant::now() + Duration::from_millis(500));
+    }
+
+    fn recreate_duplication(&mut self) -> Result<(), String> {
+        self.dup.take();
+        match unsafe { self.output.DuplicateOutput(&self.device) } {
+            Ok(dup) => {
+                self.dup = Some(dup);
+                self.retry_duplication_at = None;
+                Ok(())
+            }
+            Err(error) => {
+                self.schedule_duplication_retry();
+                Err(format!("DXGI: {error}"))
+            }
         }
     }
 
@@ -117,8 +139,9 @@ impl DxgiCapture {
         let mut data = vec![0u8; size as usize];
         let mut required = 0u32;
         let mut shape = DXGI_OUTDUPL_POINTER_SHAPE_INFO::default();
+        let Some(dup) = self.dup.as_ref() else { return None };
         let result =
-            unsafe { self.dup.GetFramePointerShape(size, data.as_mut_ptr().cast(), &mut required, &mut shape) };
+            unsafe { dup.GetFramePointerShape(size, data.as_mut_ptr().cast(), &mut required, &mut shape) };
         if result.is_err() {
             return self.shape.take();
         }
@@ -162,14 +185,33 @@ impl DxgiCapture {
 impl Capture for DxgiCapture {
     fn next_frame(&mut self, force: bool) -> Result<Option<Frame>, String> {
         unsafe {
+            if let Some(retry_at) = self.retry_duplication_at {
+                if Instant::now() < retry_at {
+                    return Ok(None);
+                }
+                self.retry_duplication_at = None;
+                if let Err(_error) = self.recreate_duplication() {
+                    return Ok(None);
+                }
+            }
+
             let mut info = DXGI_OUTDUPL_FRAME_INFO::default();
             let mut res: Option<IDXGIResource> = None;
-            match self.dup.AcquireNextFrame(100, &mut info, &mut res) {
+            let Some(dup) = self.dup.as_ref() else { return Ok(None) };
+            match dup.AcquireNextFrame(100, &mut info, &mut res) {
                 Ok(()) => {}
                 Err(e) if e.code() == DXGI_ERROR_WAIT_TIMEOUT => return Ok(None),
                 Err(e) if e.code() == DXGI_ERROR_ACCESS_LOST => {
                     // mode change / secure desktop: recreate the duplication
-                    self.dup = self.output.DuplicateOutput(&self.device).map_err(|e| format!("DXGI: {e}"))?;
+                    self.dup.take();
+                    self.schedule_duplication_retry();
+                    return Ok(None);
+                }
+                Err(e) if e.code() == windows::core::HRESULT::from_win32(5) => {
+                    // SteamVR and other VR compositors can temporarily deny desktop duplication.
+                    // Keep the session alive and retry after the compositor has released the desktop.
+                    self.dup.take();
+                    self.schedule_duplication_retry();
                     return Ok(None);
                 }
                 Err(e) => return Err(format!("AcquireNextFrame: {e}")),
@@ -223,7 +265,9 @@ impl Capture for DxgiCapture {
             } else {
                 None
             };
-            let _ = self.dup.ReleaseFrame();
+            if let Some(dup) = self.dup.as_ref() {
+                let _ = dup.ReleaseFrame();
+            }
             Ok(result)
         }
     }
