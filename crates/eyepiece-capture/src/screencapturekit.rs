@@ -208,10 +208,29 @@ impl ScreenCapture {
             .map_err(|error| format!("ScreenCaptureKit pixel buffer lock failed: {error}"))?;
         let bytes = unsafe { guard.as_slice() }
             .ok_or("ScreenCaptureKit pixel buffer is not CPU-readable")?;
-        let data = bytes
+        let mut data = bytes
             .get(..length)
             .ok_or("ScreenCaptureKit pixel buffer is truncated")?
             .to_vec();
+        // ScreenCaptureKit may deliver premultiplied BGRA for translucent
+        // compositor surfaces. FFmpeg receives this frame as opaque BGRX, so
+        // undo premultiplication before dropping alpha. Without this, moving
+        // translucent toolbar regions leave dark/transparent trails.
+        for row in data.chunks_exact_mut(stride).take(height) {
+            for pixel in row[..width * 4].chunks_exact_mut(4) {
+                let alpha = u32::from(pixel[3]);
+                if alpha == 0 {
+                    pixel[0] = 0;
+                    pixel[1] = 0;
+                    pixel[2] = 0;
+                } else if alpha < 255 {
+                    for channel in &mut pixel[..3] {
+                        *channel = ((u32::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
+                    }
+                }
+                pixel[3] = 255;
+            }
+        }
         Ok(Frame {
             t_us,
             t_ready_us: mono_us(),
