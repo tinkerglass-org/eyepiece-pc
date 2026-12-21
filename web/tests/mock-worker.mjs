@@ -145,6 +145,27 @@ export function installMockWorker(schema) {
         this.reply({ id: request.id, state: state() });
       } else if (request.listKmsOutputs) {
         this.reply({ id: request.id, kmsOutputs: { outputs: ["HDMI-A-1", "DP-1"] } });
+      } else if (request.listCaptureTargets) {
+        this.reply({
+          id: request.id,
+          captureTargets: {
+            targets: [
+              { id: 3, width: 3440, height: 1440, onScreen: true },
+              { id: 7, width: 1920, height: 1080, onScreen: true },
+              { window: true, id: 28257, title: "eyepiece-pc", application: "Finder", width: 920, height: 436, onScreen: true },
+              { window: true, id: 30089, title: "All iCloud", application: "Notes", width: 1683, height: 1130 },
+            ],
+          },
+        });
+      } else if (request.getCaptureThumbnail) {
+        const { window, id } = request.getCaptureThumbnail;
+        if (id === 30089) this.reply({ id: request.id, error: { message: "Mock preview failed" } });
+        else {
+          this.reply({
+            id: request.id,
+            captureThumbnail: { window, id, width: 4, height: 2, rgba: new Uint8Array(32).fill(200) },
+          });
+        }
       } else {
         this.reply({ id: request.id, acknowledged: true });
       }

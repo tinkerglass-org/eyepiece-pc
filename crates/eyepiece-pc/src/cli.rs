@@ -103,6 +103,9 @@ pub struct Args {
     /// macOS: display ID from --list (default: first available display)
     #[arg(long)]
     pub display_id: Option<u32>,
+    /// macOS: capture one window instead of a display: a window ID from --list (wins over --display-id)
+    #[arg(long)]
+    pub window_id: Option<u32>,
     /// dxgi: adapter,output index
     #[arg(long, default_value = "0,0")]
     pub dxgi: String,
@@ -114,7 +117,7 @@ pub struct Args {
     /// from VAAPI test surfaces through the same DMA-BUF path
     #[arg(long, hide = true)]
     pub kms_simulate: bool,
-    /// list displays (KMS outputs/planes on Linux, ScreenCaptureKit displays on macOS)
+    /// list displays (KMS outputs/planes on Linux, ScreenCaptureKit displays and windows on macOS)
     #[arg(long)]
     pub list: bool,
 
@@ -477,7 +480,11 @@ pub(crate) fn build_source(a: &Args) -> Result<SourceKind, String> {
             SourceKind::Dxgi { adapter, output, cursor: a.dxgi_cursor.parse()? }
         }
         #[cfg(target_os = "macos")]
-        "screencapturekit" | "sck" => SourceKind::ScreenCaptureKit { display_id: a.display_id, cursor: a.cursor },
+        "screencapturekit" | "sck" => {
+            use eyepiece_capture::screencapturekit::Target;
+            let target = a.window_id.map_or(Target::Display(a.display_id), Target::Window);
+            SourceKind::ScreenCaptureKit { target, cursor: a.cursor }
+        }
         "test" => SourceKind::Test { lavfi: a.lavfi.clone() },
         "file" => SourceKind::File { path: a.input.clone().ok_or("--source file needs --input FILE")? },
         s => return Err(format!("source {s} not available in this build (kms|pipewire|x11|test|file|dxgi|screencapturekit; pipewire needs --features pipewire)")),

@@ -44,6 +44,8 @@ mod request {
         SetCommandLine(wire::SetCommandLine),
         ListKmsOutputs(wire::ListKmsOutputs),
         SetGogglesSetting(wire::SetGogglesSetting),
+        ListCaptureTargets(wire::ListCaptureTargets),
+        GetCaptureThumbnail(wire::GetCaptureThumbnail),
     }
 }
 
@@ -66,6 +68,8 @@ mod response {
         Preview(wire::Preview),
         KmsOutputs(wire::KmsOutputs),
         Goggles(wire::Goggles),
+        CaptureTargets(wire::CaptureTargets),
+        CaptureThumbnail(wire::CaptureThumbnail),
     }
 }
 
@@ -88,6 +92,8 @@ fn decode_request(data: &[u8]) -> Result<Request, String> {
         Message::SetCommandLine(value) => request::Command::SetCommandLine(value),
         Message::ListKmsOutputs(value) => request::Command::ListKmsOutputs(value),
         Message::SetGogglesSetting(value) => request::Command::SetGogglesSetting(value),
+        Message::ListCaptureTargets(value) => request::Command::ListCaptureTargets(value),
+        Message::GetCaptureThumbnail(value) => request::Command::GetCaptureThumbnail(value),
         _ => return Err("unexpected RPC request message".into()),
     };
     Ok(Request { id: envelope.id.unwrap_or_default(), command: Some(command) })
@@ -104,6 +110,8 @@ fn response_envelope(response: Response) -> Result<wire::Envelope, String> {
         response::Event::Preview(value) => Message::Preview(value),
         response::Event::KmsOutputs(value) => Message::KmsOutputs(value),
         response::Event::Goggles(value) => Message::Goggles(value),
+        response::Event::CaptureTargets(value) => Message::CaptureTargets(value),
+        response::Event::CaptureThumbnail(value) => Message::CaptureThumbnail(value),
     };
     Ok(wire::Envelope {
         id: (!response.id.is_empty()).then_some(response.id),
@@ -128,6 +136,8 @@ fn request_envelope(request: Request) -> wire::Envelope {
         request::Command::SetCommandLine(value) => Message::SetCommandLine(value),
         request::Command::ListKmsOutputs(value) => Message::ListKmsOutputs(value),
         request::Command::SetGogglesSetting(value) => Message::SetGogglesSetting(value),
+        request::Command::ListCaptureTargets(value) => Message::ListCaptureTargets(value),
+        request::Command::GetCaptureThumbnail(value) => Message::GetCaptureThumbnail(value),
     });
     wire::Envelope { id: Some(request.id), sender: None, recipient: None, message }
 }
@@ -255,6 +265,51 @@ fn list_kms_outputs(device: &str) -> Result<Vec<String>, String> {
     }
 }
 
+/// Neither side of a capture thumbnail exceeds this; at most 480 * 480 * 4 bytes, well inside a frame.
+const THUMBNAIL_LIMIT: (u32, u32) = (480, 480);
+
+fn list_capture_targets() -> Result<wire::CaptureTargets, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let targets = crate::capture::screencapturekit::targets()?
+            .into_iter()
+            .map(|target| wire::CaptureTarget {
+                window: target.window,
+                id: target.id,
+                title: target.title,
+                application: target.application,
+                width: target.width,
+                height: target.height,
+                on_screen: target.on_screen,
+            })
+            .collect();
+        Ok(wire::CaptureTargets { targets })
+    }
+    #[cfg(not(target_os = "macos"))]
+    Err("Choosing a display or window is only available on macOS".into())
+}
+
+fn capture_thumbnail(request: &wire::GetCaptureThumbnail) -> Result<wire::CaptureThumbnail, String> {
+    #[cfg(target_os = "macos")]
+    {
+        use crate::capture::screencapturekit::{Target, thumbnail};
+        let target = if request.window { Target::Window(request.id) } else { Target::Display(Some(request.id)) };
+        let picture = thumbnail(target, THUMBNAIL_LIMIT)?;
+        Ok(wire::CaptureThumbnail {
+            window: request.window,
+            id: request.id,
+            width: picture.width,
+            height: picture.height,
+            rgba: picture.rgba,
+        })
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (request, THUMBNAIL_LIMIT);
+        Err("Capture previews are only available on macOS".into())
+    }
+}
+
 fn encoder_choices(
     codec_name: &str,
     vaapi_device: &str,
@@ -314,7 +369,7 @@ fn setting_visible(
         "host" | "reconnect" | "stop_bridge" => !args.no_connect,
         "source" | "fps" | "cursor" | "sync" | "output" | "kms_device" | "kms_plane"
         | "kms_simulate" | "display" | "region" | "input" | "lavfi" | "restore_token"
-        | "display_id" | "dxgi" | "dxgi_cursor" => {
+        | "display_id" | "window_id" | "dxgi" | "dxgi_cursor" => {
             if !video {
                 return false;
             }
@@ -331,7 +386,7 @@ fn setting_visible(
                 "input" => source == "file",
                 "lavfi" => source == "test",
                 "restore_token" => source == "pipewire",
-                "display_id" => source == "screencapturekit",
+                "display_id" | "window_id" => source == "screencapturekit",
                 "dxgi" | "dxgi_cursor" => source == "dxgi",
                 _ => false,
             }
@@ -1138,6 +1193,8 @@ fn run_worker(
         let mut id = String::new();
         let mut error = None;
         let mut event = None;
+        // the reply comes later, from another thread
+        let mut deferred = false;
         match message {
             Input::Closed => break,
             Input::Failed(e) => {
@@ -1362,6 +1419,22 @@ fn run_worker(
                                 outputs: list_kms_outputs(&saved.args.kms_device)?,
                             }));
                         }
+                        request::Command::ListCaptureTargets(_) => {
+                            event = Some(response::Event::CaptureTargets(list_capture_targets()?));
+                        }
+                        request::Command::GetCaptureThumbnail(request) => {
+                            // a screenshot takes a while: answer from a thread so that session
+                            // events and live updates are not held up behind it
+                            let (tx, id) = (output_tx.clone(), id.clone());
+                            thread::spawn(move || {
+                                let event = match capture_thumbnail(&request) {
+                                    Ok(picture) => response::Event::CaptureThumbnail(picture),
+                                    Err(message) => response::Event::Error(wire::Error { message }),
+                                };
+                                let _ = emit(&tx, &id, event);
+                            });
+                            deferred = true;
+                        }
                     }
                     Ok(())
                 })();
@@ -1378,7 +1451,7 @@ fn run_worker(
             )?;
         } else if let Some(event) = event {
             emit(&output_tx, &id, event)?;
-        } else {
+        } else if !deferred {
             emit(
                 &output_tx,
                 &id,

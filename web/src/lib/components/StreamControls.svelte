@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CaptureTargetPicker from "./CaptureTargetPicker.svelte";
   import ChoiceSelect from "./ChoiceSelect.svelte";
   import Icon from "./Icon.svelte";
   import {
@@ -13,7 +14,8 @@
     type Schema,
     type Setting,
   } from "../panel-model";
-  import type { RpcCommand } from "../rpc";
+  import type { CaptureSelection } from "../capture-targets";
+  import type { RpcCommand, RpcResponse } from "../rpc";
 
   let {
     schema,
@@ -25,7 +27,9 @@
     listingKmsOutputs,
     pickingFile,
     send,
+    request,
     changeSetting,
+    chooseCaptureTarget,
     discoverKmsOutputs,
     browseVideoFile,
     requestReset,
@@ -39,7 +43,9 @@
     listingKmsOutputs: boolean;
     pickingFile: boolean;
     send: (command: RpcCommand) => Promise<boolean>;
+    request: (command: RpcCommand) => Promise<RpcResponse>;
     changeSetting: (setting: Setting, value: unknown) => Promise<void>;
+    chooseCaptureTarget: (selection: CaptureSelection) => Promise<boolean>;
     discoverKmsOutputs: () => Promise<void>;
     browseVideoFile: () => Promise<void>;
     requestReset: () => void;
@@ -154,12 +160,15 @@
                   </button>
                 </div>
               </label>
+            {:else if sourceField === "display_id"}
+              <div class="field">
+                <span>Screen or Window</span>
+                <CaptureTargetPicker {values} {workerConnected} {request} choose={chooseCaptureTarget} />
+              </div>
             {:else}
               <label
                 ><span>{titleCase(sourceParameter.description)}</span><input
-                  type={sourceField === "display_id" ? "number" : "text"}
-                  min={sourceParameter.min}
-                  max={sourceParameter.max}
+                  type="text"
                   placeholder={sourceField === "region" ? "WxH+X+Y" : "Default"}
                   value={currentSetting(sourceField, values)}
                   onchange={(event) => changeSetting(sourceParameter, event.currentTarget.value)}
@@ -323,7 +332,8 @@
     font-size: 11px;
     font-weight: 700;
   }
-  .control-group label {
+  .control-group label,
+  .control-group .field {
     display: grid;
     gap: 6px;
     min-width: 0;

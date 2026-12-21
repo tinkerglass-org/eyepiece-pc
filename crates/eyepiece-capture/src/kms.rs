@@ -37,6 +37,28 @@ pub struct KmsCapture {
     dirty: bool,
     vblank_ok: bool,
     fb_desc: String,
+    /// the plane was chosen by us (`KmsConfig::plane` 0), so it may be chosen again
+    auto_plane: bool,
+    /// when the planes of the CRTC were last looked over for a better one
+    planes_checked_us: u64,
+    /// since when exporting the plane's framebuffer has failed without a success in between
+    export_failing_since_us: Option<u64>,
+}
+
+/// How often an automatically chosen plane is checked against the CRTC's other planes.
+const PLANE_CHECK_US: u64 = 250_000;
+/// Framebuffers vanish while a compositor switches what it scans out (gamescope when a game
+/// starts or exits): exporting may fail this long before the capture gives up.
+const EXPORT_GRACE_US: u64 = 2_000_000;
+
+/// The plane to capture among the active planes of one CRTC, as (id, kind): the primary plane,
+/// else the first other plane that is not the cursor.
+fn pick_plane(active: &[(u32, &str)]) -> Option<u32> {
+    active
+        .iter()
+        .find(|(_, kind)| *kind == "Primary")
+        .or_else(|| active.iter().find(|(_, kind)| *kind != "Cursor"))
+        .map(|(id, _)| *id)
 }
 
 /// One line per plane / connector (for --list).
@@ -155,6 +177,9 @@ impl KmsCapture {
             dirty: true,
             vblank_ok: true,
             fb_desc,
+            auto_plane: cfg.plane == 0,
+            planes_checked_us: mono_us(),
+            export_failing_since_us: None,
         })
     }
 
@@ -208,6 +233,28 @@ impl KmsCapture {
         })
     }
 
+    /// A compositor may move its picture to another plane of the CRTC (gamescope does when a game
+    /// takes over the screen or gives it back): follow it, so the capture does not stay on a
+    /// plane that went dark or shows only an overlay. Looks at most every `PLANE_CHECK_US`.
+    fn follow_plane(&mut self, now_us: u64) {
+        if !self.auto_plane || now_us.saturating_sub(self.planes_checked_us) < PLANE_CHECK_US {
+            return;
+        }
+        self.planes_checked_us = now_us;
+        let planes = self.dev.planes();
+        let active: Vec<(u32, &str)> = planes
+            .iter()
+            .filter(|p| p.crtc_id == self.crtc.id && p.fb_id != 0)
+            .map(|p| (p.id, p.kind.as_str()))
+            .collect();
+        if let Some(plane) = pick_plane(&active).filter(|plane| *plane != self.plane) {
+            eprintln!("[eyepiece-pc] kms: the picture moved from plane {} to plane {plane}", self.plane);
+            self.plane = plane;
+            self.last_fb = 0;
+            self.dirty = true;
+        }
+    }
+
     /// Wait for the next refresh event; returns its timestamp.
     fn wait_event(&mut self) -> u64 {
         match self.sync {
@@ -240,6 +287,7 @@ impl KmsCapture {
         let t_start = mono_us();
         loop {
             let t = self.wait_event();
+            self.follow_plane(t);
             let (crtc, fb) = self.dev.plane_fb(self.plane).ok_or("drmModeGetPlane failed")?;
             if fb == 0 || crtc == 0 {
                 // plane switched off (DPMS / output change): nothing to grab
@@ -280,9 +328,23 @@ impl KmsCapture {
 
 impl Capture for KmsCapture {
     fn next_frame(&mut self, force: bool) -> Result<Option<Frame>, String> {
-        match self.next_event(force)? {
-            Some((fb, t)) => self.export(fb, t).map(Some),
-            None => Ok(None),
+        let Some((fb, t)) = self.next_event(force)? else { return Ok(None) };
+        match self.export(fb, t) {
+            Ok(frame) => {
+                self.export_failing_since_us = None;
+                Ok(Some(frame))
+            }
+            Err(error) => {
+                // the framebuffer was destroyed between reading the plane and exporting it:
+                // take the plane's next one
+                let since = *self.export_failing_since_us.get_or_insert(t);
+                if mono_us().saturating_sub(since) > EXPORT_GRACE_US {
+                    return Err(error);
+                }
+                self.last_fb = 0;
+                self.dirty = true;
+                Ok(None)
+            }
         }
     }
 
@@ -316,5 +378,18 @@ impl VblankClock {
     }
     pub fn refresh_hz(&self) -> f64 {
         self.crtc.refresh_hz
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pick_plane;
+
+    #[test]
+    fn the_primary_plane_wins_and_the_cursor_is_never_captured() {
+        assert_eq!(pick_plane(&[(60, "Overlay"), (52, "Primary"), (70, "Cursor")]), Some(52));
+        assert_eq!(pick_plane(&[(70, "Cursor"), (60, "Overlay"), (61, "Overlay")]), Some(60));
+        assert_eq!(pick_plane(&[(70, "Cursor")]), None);
+        assert_eq!(pick_plane(&[]), None);
     }
 }

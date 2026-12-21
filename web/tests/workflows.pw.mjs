@@ -466,6 +466,42 @@ test("the video file is chosen with eyepiece-pc's file dialog", async ({ page })
   await expect(page.getByRole("button", { name: /Keyframe/ })).toHaveCount(0);
 });
 
+test("a macOS window is chosen from previews and replaces the display", async ({ page }) => {
+  await page.locator(".capture-group select").first().selectOption("screencapturekit");
+  await expect(page.locator(".target-picker .current")).toHaveText("Entire screen");
+  await page.getByRole("button", { name: "Choose…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Choose What to Capture" });
+  await expect(dialog.getByRole("button", { name: /Display 1/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.locator("canvas")).toHaveCount(3);
+  await expect(dialog.getByRole("button", { name: /All iCloud/ })).toContainText("No preview");
+  await expect(dialog.getByRole("button", { name: /All iCloud/ })).toContainText("not on screen");
+  const accessibility = await new AxeBuilder({ page }).include("dialog[open]").analyze();
+  expect(accessibility.violations).toEqual([]);
+  await dialog.getByLabel("Filter windows").fill("finder");
+  await expect(dialog.getByRole("button", { name: /All iCloud/ })).toHaveCount(0);
+  await dialog.getByRole("button", { name: /eyepiece-pc/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator(".target-picker .current")).toHaveText("Finder: eyepiece-pc");
+  const updates = () =>
+    page.evaluate(() =>
+      window.mockWorker.propertyUpdates
+        .filter((update) => /_id$/.test(update.name))
+        .map((update) => [update.name, update.value.kind]),
+    );
+  expect(await updates()).toEqual([
+    ["display_id", "unset"],
+    ["window_id", "integer"],
+  ]);
+  await page.getByRole("button", { name: "Choose…" }).click();
+  await expect(dialog.getByRole("button", { name: /eyepiece-pc/ })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: /Display 2/ }).click();
+  await expect(page.locator(".target-picker .current")).toHaveText("Display 2");
+  expect((await updates()).slice(2)).toEqual([
+    ["display_id", "integer"],
+    ["window_id", "unset"],
+  ]);
+});
+
 test("reset asks first, then restores the defaults with undo", async ({ page }) => {
   const bitrate = page.getByLabel("Bitrate").first();
   await bitrate.selectOption("40M");

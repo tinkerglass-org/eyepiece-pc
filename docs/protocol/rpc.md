@@ -67,6 +67,8 @@ Every command gets exactly one reply carrying the request ID: `State` on success
 | `ForceIdr` | 16 | Request a keyframe. Fails without a session. | `State` |
 | `SetPreview` | 17 | Subscribe to or leave the encoded preview. | `State` |
 | `ListKmsOutputs` | 19 | List KMS output names (Linux). | `KmsOutputs` |
+| `ListCaptureTargets` | 21 | List the displays and windows ScreenCaptureKit can capture (macOS). | `CaptureTargets` |
+| `GetCaptureThumbnail` | 22 | Take a still picture of one display or window (macOS 14 or newer). Answered from its own thread, so replies can arrive out of order. | `CaptureThumbnail` |
 
 Events pushed without a request:
 

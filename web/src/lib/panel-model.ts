@@ -105,6 +105,7 @@ export const settingGroups = [
       "lavfi",
       "restore_token",
       "display_id",
+      "window_id",
       "dxgi",
       "dxgi_cursor",
     ],
