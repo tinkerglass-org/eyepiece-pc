@@ -187,6 +187,8 @@
       await quitApp();
       quit = true;
       connection.dispose();
+      // refused by the browser when the tab showed other pages before: the notice stays then
+      window.close();
     } catch (error) {
       statusMessage = `Cannot quit: ${errorMessage(error)}`;
     }
@@ -407,8 +409,8 @@
   />
   <ConfirmDialog
     bind:open={confirmingQuit}
-    title="Quit eyepiece-pc?"
-    message="The stream stops and eyepiece-pc exits; this page stops working until you start it again."
+    title="Do you want to quit?"
+    message="The stream stops, eyepiece-pc exits and this tab closes."
     confirmLabel="Quit"
     onConfirm={() => void quitEyepiece()}
   />

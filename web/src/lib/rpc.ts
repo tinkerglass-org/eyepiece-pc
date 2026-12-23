@@ -57,18 +57,13 @@ export async function pickVideoFile(fetcher: typeof fetch = fetch): Promise<stri
   return body.path ?? null;
 }
 
-/** Asks eyepiece-pc to quit: the stream stops and the web UI server exits. */
+/** Asks eyepiece-pc to quit: resolves once it has accepted, which it answers before the server exits. */
 export async function quitApp(fetcher: typeof fetch = fetch): Promise<void> {
   const session = await fetcher("/api/session", { cache: "no-store" });
   if (!session.ok) throw new Error(`Backend session request failed (${session.status})`);
   const { token } = (await session.json()) as { token: string };
-  try {
-    const response = await fetcher("/api/quit", { cache: "no-store", headers: { "x-eyepiece-token": token } });
-    if (response.status === 403) throw new Error("Quit was refused");
-  } catch (error) {
-    // the server may close the connection before it answers: that is a successful quit
-    if (error instanceof Error && error.message === "Quit was refused") throw error;
-  }
+  const response = await fetcher("/api/quit", { cache: "no-store", headers: { "x-eyepiece-token": token } });
+  if (!response.ok) throw new Error(`Quit request failed (${response.status})`);
 }
 
 export function metricValues(metrics: eyepiece.rpc.v1.IMetrics): Record<string, number> {

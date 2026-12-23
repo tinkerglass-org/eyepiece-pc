@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { eyepiece } from "./generated/eyepiece-rpc.js";
-import { metricValues, pickVideoFile, previewCommand, propertyValue, RpcClient, wireValue } from "./rpc";
+import { metricValues, pickVideoFile, previewCommand, propertyValue, quitApp, RpcClient, wireValue } from "./rpc";
 
 describe("preview codec negotiation", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -254,5 +254,32 @@ describe("video file dialog", () => {
       input === "/api/session" ? json({ token: "t" }) : new Response("Forbidden", { status: 403 }),
     );
     await expect(pickVideoFile(fetcher as typeof fetch)).rejects.toThrow("403");
+  });
+});
+
+describe("quit", () => {
+  const session = () => new Response(JSON.stringify({ token: "secret" }));
+
+  it("sends the session token and resolves once the request is accepted", async () => {
+    const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (input === "/api/session") return session();
+      expect(input).toBe("/api/quit");
+      expect(new Headers(init?.headers).get("x-eyepiece-token")).toBe("secret");
+      return new Response(JSON.stringify({ quitting: true }));
+    });
+    await expect(quitApp(fetcher as typeof fetch)).resolves.toBeUndefined();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("fails when the request is refused or gets no answer", async () => {
+    const fetcher = vi.fn(async (input: RequestInfo | URL) =>
+      input === "/api/session" ? session() : new Response("Forbidden", { status: 403 }),
+    );
+    await expect(quitApp(fetcher as typeof fetch)).rejects.toThrow("403");
+    fetcher.mockImplementation(async (input: RequestInfo | URL) => {
+      if (input === "/api/session") return session();
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(quitApp(fetcher as typeof fetch)).rejects.toThrow("Failed to fetch");
   });
 });
