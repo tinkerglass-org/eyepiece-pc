@@ -217,6 +217,10 @@ fn schema() -> Result<Schema, String> {
         {
             setting.default = default.clone();
         }
+        // depends on the computer, not only on the platform
+        if setting.name == "kms_device" {
+            setting.default = Args::default().kms_device.into();
+        }
     }
     Ok(schema)
 }

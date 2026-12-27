@@ -9,7 +9,7 @@ use eyepiece_capture::SyncMode;
 use eyepiece_link::{LinkOptions, LinkTransport, LogFn};
 use eyepiece_link::proto::{Info, Pane, PaneFormat, EP_INFO_PANE_BGRA};
 use std::io::BufRead;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
@@ -69,8 +69,8 @@ pub struct Args {
     /// kms | pipewire | x11 | test | file | dxgi | screencapturekit (macOS)
     #[arg(long, default_value = if cfg!(target_os = "macos") { "screencapturekit" } else if cfg!(windows) { "dxgi" } else { "kms" })]
     pub source: String,
-    /// kms: DRM device (the GPU driving the displays)
-    #[arg(long, default_value = "/dev/dri/card0")]
+    /// kms, pipewire, x11: DRM device (the GPU driving the displays)
+    #[arg(long, default_value_t = default_kms_device(Path::new("/sys/class/drm")))]
     pub kms_device: String,
     /// kms: plane id (0 = primary plane of --output / first active screen); see --list
     #[arg(long, default_value_t = 0)]
@@ -356,6 +356,19 @@ pub fn parse_pane_geometry(spec: &str) -> Result<Pane, String> {
         return Err(format!("--pane {spec}: expected WIDTHxHEIGHT+X+Y"));
     }
     Ok(Pane { x, y, width: w as u16, height: h as u16, format: PaneFormat::Bgra })
+}
+
+/// The first DRM card with a connected output, else the first card: the number is not always 0 (a
+/// boot framebuffer takes card0 and leaves it). `sys`: /sys/class/drm, with cardN and cardN-<output>.
+fn default_kms_device(sys: &Path) -> String {
+    let names: Vec<String> = std::fs::read_dir(sys).into_iter().flatten().flatten()
+        .filter_map(|e| e.file_name().into_string().ok()).collect();
+    let mut cards: Vec<u32> = names.iter().filter_map(|n| n.strip_prefix("card")?.parse().ok()).collect();
+    cards.sort_unstable();
+    let connected = |card: &&u32| names.iter().any(|n| n.starts_with(&format!("card{card}-"))
+        && std::fs::read_to_string(sys.join(n).join("status")).is_ok_and(|s| s.trim() == "connected"));
+    let card = cards.iter().find(connected).or(cards.first()).copied().unwrap_or(0);
+    format!("/dev/dri/card{card}")
 }
 
 /// Validate overlay options without starting a capture or deploying a bridge.
@@ -789,6 +802,24 @@ fn real_main(a: Args, log: LogFn) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn kms_device_defaults_to_the_card_with_a_display() {
+        let sys = std::env::temp_dir().join(format!("eyepiece-drm-{}", std::process::id()));
+        let output = |name: &str, status: &str| {
+            std::fs::create_dir_all(sys.join(name)).unwrap();
+            std::fs::write(sys.join(name).join("status"), status).unwrap();
+        };
+        assert_eq!(default_kms_device(&sys), "/dev/dri/card0");
+        std::fs::create_dir_all(sys.join("card1")).unwrap();
+        std::fs::create_dir_all(sys.join("renderD128")).unwrap();
+        output("card1-DP-1", "disconnected\n");
+        assert_eq!(default_kms_device(&sys), "/dev/dri/card1");
+        std::fs::create_dir_all(sys.join("card10")).unwrap();
+        output("card10-eDP-1", "connected\n");
+        assert_eq!(default_kms_device(&sys), "/dev/dri/card10");
+        std::fs::remove_dir_all(&sys).unwrap();
+    }
 
     #[test]
     fn default_encoder_selection_and_tuning_match_reference() {
