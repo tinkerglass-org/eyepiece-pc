@@ -280,11 +280,15 @@ struct Pending {
 }
 
 /// The complete stream description the bridge needs; the encoded size follows from it.
-fn stream_config(cfg: &Config, codec: u8) -> proto::StreamConfig {
+/// `flags`: the bridge's capabilities. A bridge started from the goggles' menu offers no panes: an
+/// opaque pane over the whole panel is the same picture as plain mono video, so it goes as that.
+fn stream_config(cfg: &Config, codec: u8, flags: u32) -> proto::StreamConfig {
+    let full = proto::Pane { x: 0, y: 0, width: PANEL_W as u16, height: PANEL_H as u16, format: proto::PaneFormat::OpaqueBgra };
+    let plain = |pane: &proto::Pane| *pane == full && flags & proto::EP_INFO_PANE_OPAQUE_BGRA == 0;
     proto::StreamConfig {
         codec,
         layout: if cfg.stereo { proto::EP_LAYOUT_SBS } else { proto::EP_LAYOUT_MONO },
-        pane: cfg.pane.map(|p| p.pane),
+        pane: cfg.pane.map(|p| p.pane).filter(|p| !plain(p)),
     }
 }
 
@@ -329,7 +333,7 @@ fn configure_link(l: &Link, cfg: &Config, enc: &EncoderConfig, flags: u32) -> Re
     if cfg.stereo && flags & proto::EP_INFO_STEREO == 0 {
         return Err("this bridge offers no stereo now (a bridge started from the goggles' menu shows mono only)".into());
     }
-    l.configure(stream_config(cfg, enc.codec.wire()), Duration::from_secs(5))
+    l.configure(stream_config(cfg, enc.codec.wire(), flags), Duration::from_secs(5))
         .map_err(|e| format!("stream configuration: {e}"))?;
     if cfg.pane.is_some() && cfg.pane_opacity != 100 {
         if flags & proto::EP_INFO_PANE_ALPHA == 0 {
@@ -715,12 +719,14 @@ pub fn run(mut cfg: Config, ctl: Arc<Control>, ev: Events) -> Result<(), String>
                 let result = (|| -> Result<Encoder, String> {
                     let mut next = cfg.clone();
                     next.pane = Some(pane);
-                    let stream = stream_config(&next, codec_wire);
-                    if let Some(l) = &cur {
-                        let info = l.info().ok_or("bridge capabilities not received")?;
+                    let info = match &cur {
+                        Some(l) => l.info().ok_or("bridge capabilities not received")?,
+                        None if cfg.link.is_some() => return Err("bridge is disconnected".into()),
+                        None => proto::Info::default(),
+                    };
+                    let stream = stream_config(&next, codec_wire, info.flags);
+                    if cur.is_some() {
                         stream.payload(info).map_err(str::to_string)?;
-                    } else if cfg.link.is_some() {
-                        return Err("bridge is disconnected".into());
                     }
                     // SAFETY: the converted frame and its optional hardware context are live.
                     let encoder = unsafe { Encoder::open(&cfg.enc, &enc_name, &it.frame, (*it.frame.0).hw_frames_ctx) }?;
@@ -1006,6 +1012,29 @@ mod tests {
         wait_for_frames(&reconnected);
         ctl.stop.store(true, Ordering::Relaxed);
         assert!(worker.join().unwrap().is_ok());
+    }
+
+    #[test]
+    fn full_panel_needs_no_pane_from_a_menu_bridge() {
+        let log: LogFn = Arc::new(|_| {});
+        let config = |pane: Option<&str>, alpha: &str| {
+            let args = crate::cli::Args {
+                source: "test".into(), pane: pane.map(str::to_string), alpha: alpha.into(),
+                encoder: "software".into(), codec: "h264".into(), ..crate::cli::Args::default()
+            };
+            crate::cli::prepare(&args, &log).unwrap().unwrap().cfg
+        };
+        let menu = proto::Info { fb_w: 1920, fb_h: 1080, ..proto::Info::default() };
+        let session = proto::Info { flags: proto::EP_INFO_PANE_BGRA | proto::EP_INFO_PANE_OPAQUE_BGRA, ..menu };
+        let full = config(None, "opaque");
+        assert!(stream_config(&full, 0, session.flags).pane.is_some());
+        let plain = stream_config(&full, 0, menu.flags);
+        assert_eq!(plain.pane, None);
+        assert!(plain.payload(menu).is_ok());
+        assert_eq!(plain.frame_size((1920, 1080)).unwrap(), (1920, 1080));
+        // what only a pane can show is still refused
+        assert!(stream_config(&config(Some("640x480+0+0"), "opaque"), 0, menu.flags).payload(menu).is_err());
+        assert!(stream_config(&config(None, "source"), 0, menu.flags).payload(menu).is_err());
     }
 
     #[test]
