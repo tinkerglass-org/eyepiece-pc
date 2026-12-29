@@ -1,5 +1,9 @@
 # eyepiece-pc
 
+> [!IMPORTANT]
+> The eyepiece-pc tool has been integrated into [tinkerglass-mod-pcdisplay v0.8.0](https://github.com/tinkerglass-org/tinkerglass-mod-pcdisplay). You can now start it via `tg run pcdisplay`.
+> This repo is now archived.
+
 PC side of **Eyepiece**: use the DJI Goggles 3 as a USB display for your PC, with head tracking back.
 `eyepiece-pc` captures the PC screen, encodes it with low latency (NVENC, VAAPI, AMF, QSV, macOS
 VideoToolbox or x264 through the FFmpeg libraries) and sends it over USB to the PC Display bridge (`pcdisplay_bridge`) on
