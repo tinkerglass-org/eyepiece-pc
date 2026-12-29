@@ -380,11 +380,13 @@ impl Link {
     pub fn configure(&self, config: StreamConfig, timeout: Duration) -> std::io::Result<()> {
         let _guard = self.configure_lock.lock().unwrap();
         let info = self.info().ok_or_else(|| std::io::Error::other("bridge capabilities not received"))?;
-        let replacing = self.configured.swap(false, Ordering::Relaxed);
+        // A request refused here never reaches the bridge: the previous stream stays usable.
+        let replacing = self.configured.load(Ordering::Relaxed);
         if replacing && info.flags & EP_INFO_RECONFIG == 0 {
             return Err(std::io::Error::other("bridge does not support live stream reconfiguration"));
         }
         let payload = config.payload(info).map_err(std::io::Error::other)?;
+        self.configured.store(false, Ordering::Relaxed);
         let id = self.next_configure_id.fetch_add(1, Ordering::Relaxed);
         *self.shared.configure_ack.lock().unwrap() = Some((id, None));
         if let Err(e) = self.send_request(id, wire::envelope::Message::Configure(payload)) {
@@ -984,6 +986,14 @@ mod tests {
         assert!(link.send_video(1, EP_CODEC_H264, true, &[1]).is_err());
         link.configure(config, Duration::from_secs(2)).unwrap();
         link.send_video(2, EP_CODEC_H264, true, &[1]).unwrap();
+        // Requests refused before they are sent leave it usable too.
+        let info = link.info().unwrap();
+        for flags in [EP_INFO_PANE_BGRA, EP_INFO_RECONFIG] {
+            *link.shared.info.lock().unwrap() = Some(Info { flags, ..info });
+            assert!(link.configure(config, Duration::from_secs(2)).is_err());
+            link.send_video(2, EP_CODEC_H264, true, &[1]).unwrap();
+        }
+        *link.shared.info.lock().unwrap() = Some(info);
         // Invalid and unsupported requests leave the active stream usable.
         assert!(link.configure(config, Duration::from_secs(2)).is_err());
         assert!(link.alive());
