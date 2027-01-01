@@ -16,6 +16,7 @@ export function installMockWorker(schema) {
     previewUpdates,
     fileDialogs,
     quits: 0,
+    closes: 0,
     failNextSetting() {
       failNextSetting = true;
     },
@@ -47,6 +48,10 @@ export function installMockWorker(schema) {
         : "",
     };
   }
+
+  window.close = () => {
+    window.mockWorker.closes += 1;
+  };
 
   const fetchOriginal = window.fetch;
   window.fetch = (input, init) => {
