@@ -38,8 +38,7 @@ pub struct Args {
     /// USB serial number of the goggles (only needed with more than one connected)
     #[arg(long)]
     pub serial: Option<String>,
-    /// connect over TCP to HOST:PORT instead of USB, to a bridge started with -p (the host-built
-    /// bridge of the interop tests; never the goggles in normal use). Starts no bridge
+    /// connect to a bridge listening with -p, e.g. through a local USB forward. Starts no bridge
     #[arg(long, value_name = "HOST:PORT")]
     pub host: Option<String>,
     /// don't start a bridge for this session: use the one already running on the goggles
@@ -128,6 +127,10 @@ pub struct Args {
     /// stereo 3D side-by-side encoding (GFX1 stereo streaming is not available)
     #[arg(long)]
     pub stereo: bool,
+    /// send full-screen mono on VIDEO0 for a running bridge without GFX1 pane support (requires --no-web)
+    #[arg(long, requires = "no_web", conflicts_with_all = ["stereo", "pane", "no_video", "color_key"])]
+    #[serde(skip)]
+    pub video0: bool,
     /// GFX1 picture-in-picture pane: WIDTHxHEIGHT+X+Y (live changes require a compatible bridge)
     #[arg(long)]
     pub pane: Option<String>,
@@ -383,6 +386,12 @@ pub fn pane_config(a: &Args) -> Result<Option<PaneConfig>, String> {
         if source_alpha { PackedAlpha::Source } else { PackedAlpha::Opaque }
     };
     let transparent = source_alpha || a.color_key.is_some();
+    if a.video0 {
+        if a.pane.is_some() || a.pane_opacity != 100 || transparent || a.stereo || a.no_video {
+            return Err("--video0 requires opaque, full-screen mono video".into());
+        }
+        return Ok(None);
+    }
     if a.pane.is_none() && !transparent && (a.no_video || a.no_connect) {
         return Ok(None);
     }
@@ -945,6 +954,31 @@ mod tests {
         }
         let a = Args { pane: Some("640x480+0+0".into()), stereo: true, ..Args::default() };
         assert!(pane_config(&a).is_err());
+    }
+
+    #[test]
+    fn video0_skips_gfx1() {
+        let args = Args::try_parse_from(["eyepiece-pc", "--no-web", "--video0"]).unwrap();
+        assert!(pane_config(&args).unwrap().is_none());
+        assert!(pane_config(&Args { video0: true, alpha: "source".into(), ..Args::default() }).is_err());
+        assert!(pane_config(&Args { video0: true, pane_opacity: 80, ..Args::default() }).is_err());
+        assert!(Args::try_parse_from(["eyepiece-pc", "--video0"]).is_err());
+        for conflict in ["--stereo", "--no-video", "--pane=640x480+0+0", "--color-key=00ff00"] {
+            assert!(Args::try_parse_from(["eyepiece-pc", "--no-web", "--video0", conflict]).is_err());
+        }
+    }
+
+    #[test]
+    fn video0_can_disconnect_without_stopping_a_menu_bridge() {
+        let args = Args::try_parse_from([
+            "eyepiece-pc", "--no-web", "--video0", "--no-launch", "--host", "127.0.0.1:42420",
+            "--codec", "h264", "--source", "test",
+        ]).unwrap();
+        let cfg = prepare(&args, &log_fn()).unwrap().unwrap().cfg;
+        assert!(cfg.pane.is_none());
+        assert!(!cfg.stop_bridge);
+        assert_eq!(cfg.frame_size(), (1920, 1080));
+        assert!(matches!(cfg.link.unwrap().transport, LinkTransport::Tcp));
     }
 
     #[test]

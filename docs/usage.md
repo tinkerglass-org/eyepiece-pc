@@ -24,6 +24,31 @@ Run `eyepiece-pc --help` for every option.
   (`$XDG_CONFIG_HOME`) and `~/Library/Application Support/eyepiece/` on macOS; `EYEPIECE_CONFIG_DIR`
   points elsewhere (portable installs, tests). The path is printed at start.
 
+## Full-screen video with a waiting PC Display bridge
+
+A menu bridge that has shown its waiting picture can accept a mono H.264 stream
+at panel size without a GFX1 pane. This also applies to a temporary Tinkerglass
+session where a separate relay has already provided a local TCP endpoint for the
+bridge over USB. Use the actual forwarded port in place of 42420.
+
+```sh
+eyepiece-pc --no-web --host 127.0.0.1:42420 --no-launch --video0 --codec h264 --source test --fps 60
+```
+
+For desktop capture replace `--source test` with `--source pipewire` on Linux or
+`--source sck` on macOS. Keep `--codec h264` on macOS as well. With `--no-launch`
+the bridge can return to its waiting picture when the client disconnects.
+Use Back on the goggles to close it.
+
+`--video0` omits the optional pane from Configure. It requires `--no-web`
+and opaque mono video. It leaves the GUI opacity control available. It does
+not start an ADB server, create a forward or change the USB mode. Selecting
+PC Display alone in a RAM trial does not supply a TCP endpoint. Keep a
+forward bound to loopback and use the goggles only on the ground.
+
+See the [experimental macOS setup](../tools/temporary/README.md) for the relay
+and the headset menu sequence.
+
 ## Basic use
 
 Connect the goggles over USB, then run:
